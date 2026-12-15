@@ -1,6 +1,6 @@
 [package]
 name = "LmaoProgrammingLanguage"
-version = "0.32.40"
+version = "0.33.00"
 edition = "2024"
 
 [dependencies]
