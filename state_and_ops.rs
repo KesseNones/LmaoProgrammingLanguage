@@ -21,14 +21,31 @@ const NULL: Value = Value::NULLBox;
 #[derive(Clone)]
 pub struct Stack{
 	data: Vec<Value>,
+    frame_bottoms: Vec<usize>,
 }
 impl Stack{
 	pub fn new() -> Self{
-		Stack{data: Vec::with_capacity(16)}
+		Stack{
+            data: Vec::with_capacity(16),
+            frame_bottoms: Vec::new(),
+        }
 	}
 
+    pub fn add_frame(&mut self){
+        self.frame_bottoms.push(self.data.len())
+    }
+
+    pub fn get_curr_frame_bottom(&self) -> usize{
+        *self.frame_bottoms.last().unwrap_or(&0)
+    }
+
 	pub fn pop(&mut self) -> Option<Value>{
-		self.data.pop()
+        let bottom = self.get_curr_frame_bottom();
+        if self.data.len() - bottom > 0{
+            self.data.pop()
+        }else{
+            None
+        }
 	}
 
 	pub fn pop2(&mut self) -> (Option<Value>, Option<Value>){
@@ -48,14 +65,16 @@ impl Stack{
 		self.data.push(v)	
 	}
 
+    //Clears current stack frame.
 	pub fn clear_stack(&mut self){
-		self.data.clear()
+        let bottom = self.get_curr_frame_bottom();
+		self.data.truncate(bottom);
 	}
-	pub fn read_stack(&self) -> &Vec<Value>{
-		&self.data
+	pub fn read_stack(&self) -> &[Value]{
+		&self.data[self.get_curr_frame_bottom()..]
 	}
 	pub fn size(&self) -> usize{
-		self.data.len()
+		self.data.len() - self.get_curr_frame_bottom()
 	}
 }
 
