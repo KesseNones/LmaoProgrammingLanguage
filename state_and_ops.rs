@@ -30,13 +30,20 @@ impl Stack{
             frame_bottoms: Vec::new(),
         }
 	}
+    
+    pub fn get_curr_frame_bottom(&self) -> usize{
+        *self.frame_bottoms.last().unwrap_or(&0)
+    }
 
+    //Adds a stack frame to the stack.
     pub fn add_frame(&mut self){
         self.frame_bottoms.push(self.data.len())
     }
 
-    pub fn get_curr_frame_bottom(&self) -> usize{
-        *self.frame_bottoms.last().unwrap_or(&0)
+    //Removes stack frame from stack.
+    pub fn remove_frame(&mut self){
+        self.data.truncate(self.get_curr_frame_bottom());
+        self.frame_bottoms.pop();
     }
 
 	pub fn pop(&mut self) -> Option<Value>{
