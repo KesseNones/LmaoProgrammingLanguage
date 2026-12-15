@@ -179,6 +179,7 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 	let mut res: Result<(RetCode, usize), Box<String>> = 
 		Ok((RetCode::Normal, token_index)); 
 	vars.add_frame();
+    s.add_frame();
 
 	macro_rules! err_break{
 		($err:expr) => {
@@ -513,6 +514,7 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 		}
 	}	
 
+    s.remove_frame();
 	vars.remove_frame();
 	if let Ok(code_and_idx) = res{
 		Ok((code_and_idx.0, token_index))
