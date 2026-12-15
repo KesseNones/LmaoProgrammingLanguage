@@ -191,6 +191,106 @@ impl Default for SuperValue {
 	}
 }
 
+macro_rules! vsv {
+    ($variant:ident) => {
+        VirtualStackValue::$variant
+    };
+}
+
+//Holds virtual values for the stack.
+//This is used for type-checking and stack size counts.
+//Used exclusively by pre-runtime checks.
+#[derive(PartialEq, Eq, Clone, Copy, PartialOrd, Debug)]
+pub enum VirtualStackValue {
+    I8, I16, I32, I64, ISz,
+    U8, U16, U32, U64, USz,
+
+    F32, F64,
+
+    Chr, Bool,
+
+    SBx, LBx, OBx, MBx, NBx
+}
+
+//Just returns NullBox. Easy.
+impl Default for VirtualStackValue {    
+    fn default() -> Self{
+        VirtualStackValue::NBx
+    }
+}
+
+impl fmt::Display for VirtualStackValue{
+	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result{
+        write!(f, "{:?}", self) 
+    }
+}
+
+macro_rules! translation_match{
+    ($target:ident, $type:ident, $($var:ident, $res:ident),* $(,)?) => {
+        match $target{
+            $($type::$var(_) => VirtualStackValue::$res,)*
+            _ => VirtualStackValue::NBx
+        }	
+    };
+}
+
+//Methods that are used to convert values into virtual stack values.
+impl VirtualStackValue{
+    pub fn val_to_virt(v: Value) -> Self{
+        translation_match!{
+            v, Value,
+            Int8, I8,
+            Int16, I16,
+            Int32, I32,
+            Int64, I64,
+            IntSize, ISz,
+
+            UInt8, U8,
+            UInt16, U16,
+            UInt32, U32,
+            UInt64, U64,
+            UIntSize, USz,
+
+            Float32, F32,
+            Float64, F64,
+
+            Char, Chr,
+            Boolean, Bool,
+
+            StringBox, SBx, 
+            ListBox, LBx,
+            ObjectBox, OBx,
+            MiscBox, MBx,
+        }
+    }
+    pub fn heap_to_virt(v: &HeapValue) -> Self{
+        translation_match!{
+            v, HeapValue,
+
+            String, SBx,
+            List, LBx, 
+            Object, OBx,
+            Primitive, MBx
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct VirtualStack{
+    data: Vec<VirtualStackValue>
+}
+impl VirtualStack{
+    pub fn new() -> Self{
+       VirtualStack{data: Vec::new()}
+    }
+    pub fn push(&mut self, v: VirtualStackValue){
+        self.data.push(v); 
+    }
+    pub fn pop(&mut self) -> Option<VirtualStackValue>{
+        self.data.pop()
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum CastType{
 	Usize, Uint8, Uint16, Uint32, Uint64,
@@ -483,6 +583,11 @@ impl TryCast<&HashMap<String, Value>> for SuperValue{
 			_ => Err(Self::CastError::InvalidCast)
 		}
 	}
+}
+macro_rules! so {
+    ($variant:ident) => {
+        StackOperator::$variant
+    };
 }
 
 #[derive(PartialEq, Eq, Clone, Copy)]
@@ -1126,7 +1231,7 @@ pub fn tokenize(mut file: FileInfo, imported: &mut HashMap<String, ()>)
 
 	let mut i: usize = 0;
 	loop{
-		if i > chars.len() - 1{
+		if i >= chars.len(){
 			if in_string{
 				let t: String = curr_token.iter().collect();
 				let err_str = format!("String \"{}\" not ended with matching double quotation!", t);
@@ -1266,7 +1371,7 @@ pub fn tokenize(mut file: FileInfo, imported: &mut HashMap<String, ()>)
 			},
 			_ => return Err(file.err_str_line("SHOULD NEVER GET HERE!!!!!!!", line)),
 		}
-		if chars[i] == '\n' && i < chars.len() - 1{
+		if chars[i] == '\n' && i + 1 < chars.len(){
 			line += 1;
 		}
 
@@ -1604,12 +1709,149 @@ fn f_missing_both_args() -> String{
 	.to_string()
 }
 
-//This function does the heavy-lifting of recursively building the AST.
-pub fn make_ast_prime(
+//Macro used to shortcut matching checks for VirtualStackValues.
+macro_rules! vsv_match {
+    ($expr:expr, $($var:ident),* $(,)?) => {
+        matches!($expr, $(VirtualStackValue::$var)|*)
+    };
+}
+
+//Returns true if VirtualStackValue is indeed an integer and false otherwise.
+fn vsv_is_integer(v: VirtualStackValue) -> bool{
+    return vsv_match!{
+        v, 
+        I8, I16, I32, I64, ISz,
+        U8, U16, U32, U64, USz
+    }
+}
+
+//Returns true if float variant of VirtualStackValue.
+fn vsv_is_float(v: VirtualStackValue) -> bool{
+    return vsv_match!{
+        v, 
+        F32, F64
+    }
+}
+
+fn insufficient_stack_op_args(op: StackOperator, expected: u32, received: u32) 
+-> String
+{
+    format!("Insufficient arguments provided for {}! Expected {}, only got {}!", 
+        op.stringify(), expected, received)
+}
+
+fn invalid_two_provided(op: StackOperator, a: VirtualStackValue, b: VirtualStackValue) 
+-> String
+{
+    format!("Invalid two types provided for operator {}! Received {} and {}", 
+        op.stringify(), a, b)
+}
+
+//Performs a binary operator check using the provided closure.
+fn binary_op_check(
+    op: StackOperator, st: &mut VirtualStack, 
+    pred: impl Fn(VirtualStackValue, VirtualStackValue) -> bool
+) -> Option<String>
+{
+    match (st.pop(), st.pop()){
+        (Some(b), Some(a)) => {
+            if pred(a, b){
+                st.push(a);
+                None
+            }else{
+                Some(invalid_two_provided(op, a, b))
+            }
+        },
+        (Some(_), None) => {
+            Some(insufficient_stack_op_args(op, 2, 1))
+        },
+        (None, None) => {
+            Some(insufficient_stack_op_args(op, 2, 0))
+        },
+        _ => panic!("BAD BAD BAD!")
+    } 
+}
+
+//Goes through and makes sure types 
+//and arg counts are valid for all stack ops.
+fn check_stack_op(op: StackOperator, st: &mut VirtualStack) 
+-> Option<String>
+{
+    match op{
+        //Basic arithmetic operators 
+        so!(Add) | so!(Sub) | so!(Mul) | so!(Div) =>{
+            binary_op_check(op, st, 
+                |x, y| x == y && (vsv_is_integer(x) || vsv_is_float(x)))
+        },
+        so!(Mod) => binary_op_check(op, st, |x, y| x == y && vsv_is_integer(x)), 
+        so!(Pow) => binary_op_check(op, st, |x, y| x == y && vsv_is_float(x)), 
+
+        so!(I8Max) => {st.push(vsv!(I8)); None},
+        so!(I16Max) => {st.push(vsv!(I16)); None},
+        so!(I32Max) => {st.push(vsv!(I32)); None},
+        so!(I64Max) => {st.push(vsv!(I64)); None},
+        so!(IsizeMax) => {st.push(vsv!(ISz)); None},
+
+        so!(U8Max) => {st.push(vsv!(U8)); None},
+        so!(U16Max) => {st.push(vsv!(U16)); None},
+        so!(U32Max) => {st.push(vsv!(U32)); None},
+        so!(U64Max) => {st.push(vsv!(U64)); None},
+        so!(UsizeMax) => {st.push(vsv!(USz)); None},
+
+        so!(Swap) => {
+            match (st.pop(), st.pop()){
+                (Some(a), Some(b)) => {
+                    st.push(a);
+                    st.push(b);
+                    None
+                },
+                (Some(_), None) => Some(insufficient_stack_op_args(op, 2, 1)),
+                (None, None) => Some(insufficient_stack_op_args(op, 2, 0)),
+                _ => panic!("BAD BAD BAD2!"),
+            }  
+        },
+        so!(Drop) => {
+            if let None = st.pop(){
+                Some(insufficient_stack_op_args(op, 1, 0))
+            }else{
+                None
+            }
+        },
+        so!(DropStack) => {st.data.clear(); None},
+        so!(Rot) => {
+            match (st.pop(), st.pop(), st.pop()){
+                (Some(a), Some(b), Some(c)) => {
+                    st.push(a);
+                    st.push(c);
+                    st.push(b);
+                    None
+                },
+                (Some(_), Some(_), None) => Some(insufficient_stack_op_args(op, 3, 2)),
+                (Some(_), None, None) => Some(insufficient_stack_op_args(op, 3, 1)),
+                (None, None, None) => Some(insufficient_stack_op_args(op, 3, 0)),
+                _ => panic!("BoRKED!")
+            }
+        },
+        so!(Dup) => {
+            if let Some(v) = st.pop(){
+                st.push(v);
+                st.push(v);
+                None
+            }else{
+                Some(insufficient_stack_op_args(op, 1, 0))
+            }
+        },
+        _ => None
+    }
+}
+
+//This function does the heavy-lifting of recursively building the AST and checking stuff.
+fn make_ast_prime(
 	file: Rc<FileInfo>,
 	tokens: &Vec<Token>, 
 	mut token_index: usize,
-	fancy_op: Token
+	fancy_op: Token,
+    vstack: &mut VirtualStack
 ) -> Result<(Vec<ASTNode>, usize), String>{
 	let mut already_parsed: Vec<ASTNode> = Vec::new();
 	macro_rules! push_var{
@@ -1650,15 +1892,31 @@ pub fn make_ast_prime(
 				Token::Val(sup_val) => {
 					match sup_val{
 						SuperValue::Reg(v) => {
+                            //UNCOMMENT LATER TO RESTORE PART OF CHECKING!
+                            //Converts to virtual value and pushes to stack.
+                            //let virt = VirtualStackValue::val_to_virt(*v);
+                            //vstack.push(virt);
+
 							already_parsed.push(ASTNode::Val(*v));
 						},
 						SuperValue::Heap(hv) => {
+                            //UNCOMMENT LATER TO RESTORE PART OF CHECKING!
+                            //Converts to virtual value and pushes to stack.
+                            //let virt = VirtualStackValue::heap_to_virt(&**hv);
+                            //vstack.push(virt);
+
 							already_parsed.push(ASTNode::HeapVal(Box::new(*hv.clone())));
 						},
 					}				
 				},
 				//Basically a direct translation.
-				Token::Sop(o) => already_parsed.push(ASTNode::Sop(*o)),
+				Token::Sop(o) => {
+                    //UNCOMMENT LATER TO RESTORE PART OF CHECKING!
+                    //if let Some(err) = check_stack_op(*o, vstack){
+                    //    return Err(file.err_str_tok(&err, token_index));
+                    //}
+                    already_parsed.push(ASTNode::Sop(*o));
+                },
 				Token::Hop(o) => already_parsed.push(ASTNode::Hop(*o)),
 				//If you see a rogue fragment like this, error out!
 				Token::Fragment(f) => {
@@ -1667,7 +1925,7 @@ pub fn make_ast_prime(
 				},	
 				Token::While =>{
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::While
+						file.clone(), tokens, token_index + 1, Token::While, vstack
 					)
 					{
 						Ok((loop_body, token_idx_prime)) => {
@@ -1682,7 +1940,7 @@ pub fn make_ast_prime(
 				},
 				Token::Defer =>{
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::Defer
+						file.clone(), tokens, token_index + 1, Token::Defer, vstack
 					)
 					{
 						Ok((def_bod, token_idx_prime)) => {
@@ -1697,7 +1955,7 @@ pub fn make_ast_prime(
 				},
 				Token::If => {
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::If
+						file.clone(), tokens, token_index + 1, Token::If, vstack
 					)
 					{
 						Ok((if_body, token_idx_prime)) => {
@@ -1711,7 +1969,7 @@ pub fn make_ast_prime(
 							match tokens[token_index]{
 								Token::Else => {
 									match make_ast_prime(
-										file.clone(), tokens, token_index + 1, Token::Else
+										file.clone(), tokens, token_index + 1, Token::Else, vstack
 									)
 									{
 										Ok((bod, tok_idx_prime_prime)) => {
@@ -1757,12 +2015,12 @@ pub fn make_ast_prime(
 				},
 				Token::Attempt => {
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::Attempt
+						file.clone(), tokens, token_index + 1, Token::Attempt, vstack
 					)
 					{
 						Ok((att_body, token_idx_prime)) => {
 							match make_ast_prime(
-								file.clone(), tokens, token_idx_prime + 1, Token::OnError
+								file.clone(), tokens, token_idx_prime + 1, Token::OnError, vstack
 							)
 							{
 								Ok((err_bod, tok_idx_prime_prime)) => {
@@ -1952,7 +2210,7 @@ pub fn make_ast_prime(
 							match FunCmd::new(c){
 								FunCmd::Define => {
 									match make_ast_prime(
-										file.clone(), tokens, token_index + 3, Token::Func
+										file.clone(), tokens, token_index + 3, Token::Func, vstack
 									)
 									{
 										Ok((f_bod, token_index_prime)) => {
@@ -2010,7 +2268,7 @@ pub fn make_ast_prime(
 					}
 				},
 				Token::File{file: f, tokens: toks} => {
-					match make_ast_prime(Rc::clone(f), &toks, 0, Token::NOTHING) {
+					match make_ast_prime(Rc::clone(f), &toks, 0, Token::NOTHING, vstack) {
 						Ok((file_body, _)) => {
 							let f_data = FileData::new(Rc::clone(&f), file_body.into());
 							already_parsed.push(ASTNode::File(f_data));
@@ -2028,7 +2286,8 @@ pub fn make_ast_prime(
 // Consumes a file Token and creates an AST based on it.
 pub fn make_ast(tokens: Token) -> Result<ASTNode, String>{
 	if let Token::File{file: f, tokens: toks} = tokens{
-		match make_ast_prime(Rc::clone(&f), &toks, 0, Token::NOTHING){
+        let mut v_stack = VirtualStack::new();
+		match make_ast_prime(Rc::clone(&f), &toks, 0, Token::NOTHING, &mut v_stack){
 			Ok((ast_vec, _)) => {
 				let ast_data = FileData::new(f, ast_vec.into());
 				Ok(ASTNode::File(ast_data))
