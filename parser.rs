@@ -291,6 +291,33 @@ impl VirtualStack{
     }
 }
 
+pub struct NameCache{
+    data: HashMap<String, usize>,
+    curr_num: usize
+}
+
+impl NameCache{
+    pub fn new() -> Self{
+        NameCache{
+            data: HashMap::new(),
+            curr_num: 0
+        }
+    }
+
+    //Swaps a string out for an existing usize value.
+    //Adds to cache if didn't exist in cache.
+    pub fn exchange(&mut self, name: &str) -> usize{
+        if let Some(val) = self.data.get(name){
+            *val
+        }else{
+            self.data.insert(name.to_string(), self.curr_num);
+            let ret = self.curr_num;
+            self.curr_num += 1;
+            ret
+        } 
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum CastType{
 	Usize, Uint8, Uint16, Uint32, Uint64,
