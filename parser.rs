@@ -318,6 +318,47 @@ impl NameCache{
     }
 }
 
+#[derive(Clone)]
+struct VirtualVars{
+    data: HashMap<(usize, usize), VirtualStackValue>,
+    scope: usize
+}
+impl VirtualVars{
+    fn new() -> Self{
+        VirtualVars{
+            data: HashMap::new(),
+            scope: 0
+        }
+    }
+    //Tries to make a variable, returns boolean based on success.
+    //true means it worked
+    //False means the variable already exists
+    fn make_var(&mut self, key: usize, scope: usize, val: VirtualStackValue) -> bool{
+        if !self.data.contains_key(&(key, scope)){
+            self.data.insert((key, scope), val);
+            true 
+        }else{
+            false
+        }
+    }
+
+    fn get_var(&self, key: usize, scope: usize) -> Option<VirtualStackValue>{
+        self.data.get(&(key, scope)).copied()
+    }
+
+    //Tries to delete a var. 
+    //True if worked
+    //False if var doesn't exist.
+    fn del_var(&mut self, key: usize, scope: usize) -> bool{
+        if self.data.contains_key(&(key, scope)){
+            self.data.remove(&(key, scope));
+            true 
+        }else{
+            false
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum CastType{
 	Usize, Uint8, Uint16, Uint32, Uint64,
