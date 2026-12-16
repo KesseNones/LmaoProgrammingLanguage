@@ -343,7 +343,17 @@ impl VirtualVars{
     }
 
     fn get_var(&self, key: usize, scope: usize) -> Option<VirtualStackValue>{
-        self.data.get(&(key, scope)).copied()
+        if scope > 0{
+            for i in (scope..0){
+                let res = self.data.get(&(key, scope)).copied();
+                if let Some(val) = res{
+                    return res;
+                }
+            }
+            None
+        }else{
+            self.data.get(&(key, scope)).copied()
+        }
     }
 
     //Tries to delete a var. 
@@ -357,6 +367,8 @@ impl VirtualVars{
             false
         }
     }
+
+
 }
 
 #[derive(Clone, Copy)]
