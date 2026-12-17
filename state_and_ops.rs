@@ -44,8 +44,8 @@ impl Stack{
     pub fn remove_frame(&mut self){
         if self.get_curr_frame_bottom() != 0{
             self.data.truncate(self.get_curr_frame_bottom());
-            self.frame_bottoms.pop();
         }
+        self.frame_bottoms.pop();
     }
 
 	pub fn pop(&mut self) -> Option<Value>{
