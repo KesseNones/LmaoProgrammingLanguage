@@ -324,7 +324,7 @@ struct VirtualVars{
     scope: usize
 }
 impl VirtualVars{
-    fn new() -> Self{
+    pub fn new() -> Self{
         VirtualVars{
             data: HashMap::new(),
             scope: 0
@@ -333,7 +333,7 @@ impl VirtualVars{
     //Tries to make a variable, returns boolean based on success.
     //true means it worked
     //False means the variable already exists
-    fn make_var(&mut self, key: usize, scope: usize, val: VirtualStackValue) -> bool{
+    pub fn make_var(&mut self, key: usize, scope: usize, val: VirtualStackValue) -> bool{
         if !self.data.contains_key(&(key, scope)){
             self.data.insert((key, scope), val);
             true 
@@ -342,7 +342,7 @@ impl VirtualVars{
         }
     }
 
-    fn get_var(&self, key: usize, scope: usize) -> Option<VirtualStackValue>{
+    pub fn get_var(&self, key: usize, scope: usize) -> Option<VirtualStackValue>{
         if scope > 0{
             for i in (scope..0){
                 let res = self.data.get(&(key, scope)).copied();
@@ -359,7 +359,7 @@ impl VirtualVars{
     //Tries to delete a var. 
     //True if worked
     //False if var doesn't exist.
-    fn del_var(&mut self, key: usize, scope: usize) -> bool{
+    pub fn del_var(&mut self, key: usize, scope: usize) -> bool{
         if self.data.contains_key(&(key, scope)){
             self.data.remove(&(key, scope));
             true 
@@ -368,6 +368,52 @@ impl VirtualVars{
         }
     }
 
+    //Like is_valid_mutation but for VirtualStackValues.
+    fn is_valid_virt_mutation(&self, a: VirtualStackValue, b: VirtualStackValue) -> bool{
+        if discriminant(&a) == discriminant(&b){
+            true
+        }else{
+            match (a, b){
+                (vsv!(NBx), vsv!(SBx) | vsv!(LBx) | vsv!(OBx) | vsv!(MBx)) => true,
+                (vsv!(SBx) | vsv!(LBx) | vsv!(OBx) | vsv!(MBx), vsv!(NBx)) => true,
+                _ => false,
+            }	
+        }
+    }
+
+    //Same return rules as mut var for the real variables.
+    pub fn mut_var(&mut self, key: usize, scope: usize, new_val: VirtualStackValue) -> usize{
+        if scope > 0{
+            for i in (scope..0){
+                let res = self.data.get(&(key, scope)).copied();
+                if let Some(old_val) = res{
+                    if self.is_valid_virt_mutation(old_val, new_val){
+                        self.data.insert((key, scope), new_val);
+                        return 0;
+                    }else{
+                        return 2;
+                    }
+                }
+            }
+            1 
+        }else{
+            let res = self.data.get(&(key, scope)).copied();
+            if let Some(old_val) = res{
+                if self.is_valid_virt_mutation(old_val, new_val){
+                    self.data.insert((key, scope), new_val);
+                    return 0;
+                }else{
+                    return 2;
+                }
+            }else{
+                1
+            }
+        }
+    }
+
+    //Add code here for removing all vars of a particular scope.
+
+    //Add code here for merging two hashmaps of this form using intersection style.
 
 }
 
