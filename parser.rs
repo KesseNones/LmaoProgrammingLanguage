@@ -2032,10 +2032,23 @@ fn make_ast_prime(
 	tokens: &Vec<Token>, 
 	mut token_index: usize,
 	fancy_op: Token,
-    nc: &mut NameCache
-) -> Result<(Vec<ASTNode>, usize), String>{
+    nc: &mut NameCache,
+    var_start: Option<&VirtualVars>
+) -> Result<(Vec<ASTNode>, VirtualVars, usize), String>{
 	let mut already_parsed: Vec<ASTNode> = Vec::new();
     let mut vs = VirtualStack::new();
+
+    //Virtual vars setup. Either clones pre-existing starter 
+    //or makes one brand-new.
+    let mut vvrs: VirtualVars;
+    if let Some(vars) = var_start{
+        vvrs = vars.clone();
+    }else{
+        vvrs = VirtualVars::new();
+    }
+
+    vvrs.increase_scope();
+
 	macro_rules! push_var{
 		($type:ident, $name:ident) => {
 			let vd = VarData::new($name);
@@ -2051,7 +2064,8 @@ fn make_ast_prime(
 				let err_str = fancy_op_sans_term_err(fancy_op);
 				return Err(file.err_str_tok(&err_str, tokens.len() - 1));
 			}else{
-				return Ok((already_parsed, token_index));
+                vvrs.decrease_scope();
+				return Ok((already_parsed, vvrs, token_index));
 			}
 		//If still tokens to parse, converts the tokens into an ASTNode.
 		}else{
@@ -2067,7 +2081,8 @@ fn make_ast_prime(
 							return Err(file.err_str_tok(&e, token_index));
 						},
 						_ => {
-							return Ok((already_parsed, token_index));	
+                            vvrs.decrease_scope();
+							return Ok((already_parsed, vvrs, token_index));	
 						},
 					}
 				},
@@ -2104,10 +2119,11 @@ fn make_ast_prime(
 				},	
 				Token::While =>{
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::While, nc
+						file.clone(), tokens, token_index + 1, 
+                        Token::While, nc, Some(&vvrs)
 					)
 					{
-						Ok((loop_body, token_idx_prime)) => {
+						Ok((loop_body, new_vars, token_idx_prime)) => {
 							let idx_delta = token_idx_prime - token_index;
 							let l_data = WhileData::new(loop_body.into(), idx_delta);
 							already_parsed.push(ASTNode::While(l_data));
@@ -2119,10 +2135,11 @@ fn make_ast_prime(
 				},
 				Token::Defer =>{
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::Defer, nc
+						file.clone(), tokens, token_index + 1, 
+                        Token::Defer, nc, Some(&vvrs)
 					)
 					{
-						Ok((def_bod, token_idx_prime)) => {
+						Ok((def_bod, new_vars, token_idx_prime)) => {
 							let data = DeferData::new(def_bod.into(), 
 								token_idx_prime - token_index, token_index);
 							already_parsed.push(ASTNode::Defer(data));
@@ -2134,10 +2151,11 @@ fn make_ast_prime(
 				},
 				Token::If => {
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::If, nc
+						file.clone(), tokens, token_index + 1, 
+                        Token::If, nc, Some(&vvrs)
 					)
 					{
-						Ok((if_body, token_idx_prime)) => {
+						Ok((if_body, new_vars, token_idx_prime)) => {
 							let if_delta = token_idx_prime - token_index;
 							token_index = token_idx_prime;
 							//If else statement detected, 
@@ -2148,10 +2166,11 @@ fn make_ast_prime(
 							match tokens[token_index]{
 								Token::Else => {
 									match make_ast_prime(
-										file.clone(), tokens, token_index + 1, Token::Else , nc
+										file.clone(), tokens, token_index + 1, 
+                                        Token::Else , nc, Some(&vvrs)
 									)
 									{
-										Ok((bod, tok_idx_prime_prime)) => {
+										Ok((bod, new_vars, tok_idx_prime_prime)) => {
 											else_delta = tok_idx_prime_prime - token_index;
 											else_body = bod;	
 											token_index = tok_idx_prime_prime;
@@ -2181,7 +2200,10 @@ fn make_ast_prime(
 				//Acts like a terminator but only for If statements.
 				Token::Else => {
 					match fancy_op{
-						Token::If => return Ok((already_parsed, token_index)),
+						Token::If => {
+                            vvrs.decrease_scope();
+                            return Ok((already_parsed, vvrs, token_index));
+                        },
 						Token::NOTHING => {
 							let e = rogue_else_err();
 							return Err(file.err_str_tok(&e, token_index));	
@@ -2194,15 +2216,17 @@ fn make_ast_prime(
 				},
 				Token::Attempt => {
 					match make_ast_prime(
-						file.clone(), tokens, token_index + 1, Token::Attempt, nc
+						file.clone(), tokens, token_index + 1, 
+                        Token::Attempt, nc, Some(&vvrs)
 					)
 					{
-						Ok((att_body, token_idx_prime)) => {
+						Ok((att_body, new_vars, token_idx_prime)) => {
 							match make_ast_prime(
-								file.clone(), tokens, token_idx_prime + 1, Token::OnError, nc 
+								file.clone(), tokens, token_idx_prime + 1, 
+                                Token::OnError, nc, Some(&vvrs)
 							)
 							{
-								Ok((err_bod, tok_idx_prime_prime)) => {
+								Ok((err_bod, new_vars, tok_idx_prime_prime)) => {
 									let mut att_err_data = AttErrData::new(
 										att_body.into(), err_bod.into()
 									);
@@ -2223,7 +2247,10 @@ fn make_ast_prime(
 				},
 				Token::OnError => {
 					match fancy_op{
-						Token::Attempt => return Ok((already_parsed, token_index)),
+						Token::Attempt => {
+                            vvrs.decrease_scope();
+                            return Ok((already_parsed, vvrs, token_index))
+                        },
 						Token::NOTHING => {
 							let e = rogue_onerror();
 							return Err(file.err_str_tok(&e, token_index));
@@ -2389,10 +2416,11 @@ fn make_ast_prime(
 							match FunCmd::new(c){
 								FunCmd::Define => {
 									match make_ast_prime(
-										file.clone(), tokens, token_index + 3, Token::Func , nc
+										file.clone(), tokens, token_index + 3, 
+                                        Token::Func , nc, Some(&vvrs)
 									)
 									{
-										Ok((f_bod, token_index_prime)) => {
+										Ok((f_bod, new_vars, token_index_prime)) => {
 											let f_data = FuncData::new(
 												name, f_bod.into(), token_index + 3, 
 												token_index_prime - (token_index + 2),
@@ -2447,8 +2475,11 @@ fn make_ast_prime(
 					}
 				},
 				Token::File{file: f, tokens: toks} => {
-					match make_ast_prime(Rc::clone(f), &toks, 0, Token::NOTHING, nc) {
-						Ok((file_body, _)) => {
+					match make_ast_prime(
+                        Rc::clone(f), &toks, 0, 
+                        Token::NOTHING, nc, Some(&vvrs)
+                    ) {
+						Ok((file_body, new_vars, _)) => {
 							let f_data = FileData::new(Rc::clone(&f), file_body.into());
 							already_parsed.push(ASTNode::File(f_data));
 						},
@@ -2466,8 +2497,8 @@ fn make_ast_prime(
 pub fn make_ast(tokens: Token) -> Result<ASTNode, String>{
 	if let Token::File{file: f, tokens: toks} = tokens{
         let mut cache = NameCache::new();
-		match make_ast_prime(Rc::clone(&f), &toks, 0, Token::NOTHING, &mut cache){
-			Ok((ast_vec, _)) => {
+		match make_ast_prime(Rc::clone(&f), &toks, 0, Token::NOTHING, &mut cache, None){
+			Ok((ast_vec, _, _)) => {
 				let ast_data = FileData::new(f, ast_vec.into());
 				Ok(ASTNode::File(ast_data))
 			},
