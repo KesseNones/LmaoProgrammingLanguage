@@ -1208,12 +1208,14 @@ impl IfData{
 #[derive(Clone)]
 pub struct VarData{
 	pub name: String,
+    pub num: usize,
 }
 
 impl VarData{
-	fn new(n: &str) -> Box<Self>{
+	fn new(nam: &str, nu: usize) -> Box<Self>{
 		Box::new(VarData{
-			name: n.to_string(),
+			name: nam.to_string(),
+            num: nu
 		})
 	}
 }
@@ -2037,7 +2039,8 @@ fn make_ast_prime(
 	let mut already_parsed: Vec<ASTNode> = Vec::new();
 	macro_rules! push_var{
 		($type:ident, $name:ident) => {
-			let vd = VarData::new($name);
+            let num = nc.exchange($name);
+			let vd = VarData::new($name, num);
 			already_parsed.push(ASTNode::$type(vd));	
 		};
 	}
