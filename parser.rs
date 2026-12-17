@@ -435,7 +435,40 @@ impl VirtualVars{
         }
     }
 
-    //Add code here for merging two hashmaps of this form using intersection style.
+    pub fn set_scope(&mut self, new: usize) {
+        self.scope = new;
+    }
+
+    //Builds a new hashmap out of two prior ones 
+    //made only of elements found in both of them.
+    pub fn intersection(a: &Self, b: &Self) -> Self{
+        //Picks smaller of the two hashmaps.
+        let smaller: &Self;
+        let larger: &Self;
+        if b.data.len() >= a.data.len(){
+            smaller = a;
+            larger = b;
+        }else{
+            smaller = b;
+            larger = a;
+        }
+
+        let mut new_vars = Self::new();
+        new_vars.set_scope(smaller.scope);
+
+        for (k, v) in smaller.data.iter(){
+            match larger.data.get(k){
+                Some(lv) => {
+                    if discriminant(v) == discriminant(lv){
+                        new_vars.make_var(k.0, k.1, *v);
+                    }   
+                },
+                None => (),
+            }
+        } 
+
+        new_vars
+    }
 
 }
 
