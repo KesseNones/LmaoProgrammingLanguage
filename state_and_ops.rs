@@ -260,9 +260,9 @@ impl Heap{
 
 #[derive(Clone)]
 pub struct Variables{
-	vars: HashMap<String, Value>,
+	vars: HashMap<usize, Value>,
 	curr_scope: usize,
-	loc_frames: Vec<(usize, HashMap<String, Value>)>
+	loc_frames: Vec<(usize, HashMap<usize, Value>)>
 }
 impl Variables{
 	pub fn new() -> Self{
@@ -275,9 +275,9 @@ impl Variables{
 
 	//Attempts to create a variable of name name with value val. 
 	// Returns boolean of if it succeeded.
-	pub fn mak_var(&mut self, name: &str, val: Value) -> bool{
-		if !self.vars.contains_key(name){
-			self.vars.insert(name.to_string(), val);
+	pub fn mak_var(&mut self, num: usize, val: Value) -> bool{
+		if !self.vars.contains_key(&num){
+			self.vars.insert(num, val);
 			true	
 		}else{
 			false
@@ -285,8 +285,8 @@ impl Variables{
 	}
 
 	//Attempts to get a variable by a name.
-	pub fn get_var(&self, name: &str) -> Option<Value>{
-		self.vars.get(name).copied()
+	pub fn get_var(&self, num: usize) -> Option<Value>{
+		self.vars.get(&num).copied()
 	}
 
 
@@ -295,11 +295,11 @@ impl Variables{
 	// 0 -> it worked
 	// 1 -> the variable doesn't exist
 	// 2 -> the mutation is invalid
-	pub fn mut_var(&mut self, name: &str, new_val: Value) -> usize{
-		match self.vars.get(name).copied(){
+	pub fn mut_var(&mut self, num: usize, new_val: Value) -> usize{
+		match self.vars.get(&num).copied(){
 			Some(old_val) => {
 				if is_valid_mutation(old_val, new_val){
-					self.vars.insert(name.to_string(), new_val);
+					self.vars.insert(num, new_val);
 					0
 				}
 				else{2}
@@ -312,9 +312,9 @@ impl Variables{
 	// If it exists, it's gone.
 	// If not, nothing happens.
 	// Boolean indicates success.
-	pub fn del_var(&mut self, name: &str) -> bool{
-		match self.vars.get(name){
-			Some(_) => {self.vars.remove(name); true},
+	pub fn del_var(&mut self, num: usize) -> bool{
+		match self.vars.get(&num){
+			Some(_) => {self.vars.remove(&num); true},
 			None => false
 		}
 	}
@@ -333,7 +333,7 @@ impl Variables{
 	//Creates a local variable, potentially a whole frame if needed.
 	// Returns a boolean of success.
 	// Failure is if the variable is already there.
-	pub fn mak_loc(&mut self, name: &str, val: Value) -> bool{
+	pub fn mak_loc(&mut self, num: usize, val: Value) -> bool{
 		let mut len = self.loc_frames.len();
 
 		//Creates local var frame if it doesn't exist for current scope.
@@ -342,17 +342,17 @@ impl Variables{
 			len += 1;
 		}
 
-		if !self.loc_frames[len - 1].1.contains_key(name){
-			self.loc_frames[len - 1].1.insert(name.to_string(), val);
+		if !self.loc_frames[len - 1].1.contains_key(&num){
+			self.loc_frames[len - 1].1.insert(num, val);
 			true	
 		}else{false}
 	}
 
 	//Traverses back up the stack, searching each frame for the given variable.
 	// If found, it's returned, if not, it's none.
-	pub fn get_loc(&self, name: &str) -> Option<Value>{
+	pub fn get_loc(&self, num: usize) -> Option<Value>{
 		for frame in self.loc_frames.iter().rev(){
-			if let Some(v) = frame.1.get(name).copied(){
+			if let Some(v) = frame.1.get(&num).copied(){
 				return Some(v);
 			}
 		}
@@ -360,11 +360,11 @@ impl Variables{
 	}
 
 	//Like mut_var but handles the multi-scoping logic.
-	pub fn mut_loc(&mut self, name: &str, new_val: Value) -> usize{
+	pub fn mut_loc(&mut self, num: usize, new_val: Value) -> usize{
 		for frame in self.loc_frames.iter_mut().rev(){
-			if let Some(v) = frame.1.get(name).copied(){
+			if let Some(v) = frame.1.get(&num).copied(){
 				if is_valid_mutation(v, new_val){
-					frame.1.insert(name.to_string(), new_val);
+					frame.1.insert(num, new_val);
 					return 0;
 				}else{return 2;}
 			}

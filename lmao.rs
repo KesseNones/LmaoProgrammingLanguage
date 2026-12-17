@@ -209,10 +209,9 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 						}
 					},
 					ASTNode::VariableMak(data) => {
-						let name = &data.name;
 						if let Some(v) = s.pop(){
-							if !vars.mak_var(name, v){
-								err_break!{variable_already_exists_error("var mak", name)}
+							if !vars.mak_var(data.num, v){
+								err_break!{variable_already_exists_error("var mak", &data.name)}
 							}
 						}else{
 							err_break!{variable_lack_of_args_error("creation (mak)")}
@@ -220,24 +219,22 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 						token_index += 3;
 					}, 
 					ASTNode::VariableGet(data) => {
-						let name = &data.name;
-						if let Some(v) = vars.get_var(name){
+						if let Some(v) = vars.get_var(data.num){
 							s.push(v);
 						}else{
-							err_break!{variable_nonexist_error("var get", name)}
+							err_break!{variable_nonexist_error("var get", &data.name)}
 						}
 						token_index += 3;
 					},
 					ASTNode::VariableMut(data) => {
-						let name = &data.name;
 						if let Some(new_v) = s.pop(){
-							match vars.mut_var(name, new_v){
+							match vars.mut_var(data.num, new_v){
 								0 => (),	
 								1 => {
-									err_break!{variable_nonexist_error("var mut", name)}
+									err_break!{variable_nonexist_error("var mut", &data.name)}
 								},
 								2 => {
-									let old_v = vars.get_var(name).unwrap();
+									let old_v = vars.get_var(data.num).unwrap();
 									err_break!{invalid_mutation_error("var mut", old_v, new_v)}	
 								},
 								_ => {err_break!{should_never_get_here_for_func("var mut")}}
@@ -249,8 +246,8 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 					},
 					ASTNode::VariableDel(data) => {
 						let name = &data.name;
-						if !vars.del_var(name){
-							err_break!{variable_nonexist_error("var del", name)}
+						if !vars.del_var(data.num){
+							err_break!{variable_nonexist_error("var del", &data.name)}
 						}
 						token_index += 3;
 					},
@@ -404,9 +401,8 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 					},
 					ASTNode::LocVarMak(data) => {
 						if let Some(v) = s.pop() {
-							let name = &data.name;
-							if !vars.mak_loc(name, v){
-								err_break!{variable_already_exists_error("loc mak", name)}
+							if !vars.mak_loc(data.num, v){
+								err_break!{variable_already_exists_error("loc mak", &data.name)}
 							}
 						}else{
 							err_break!{local_variable_lack_of_args_error("creation (mak)")}
@@ -414,24 +410,22 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
 						token_index += 3;
 					},
 					ASTNode::LocVarGet(data) => {
-						let name = &data.name;
-						if let Some(v) = vars.get_loc(name){
+						if let Some(v) = vars.get_loc(data.num){
 							s.push(v);
 						}else{
-							err_break!{variable_nonexist_error("loc get", name)}	
+							err_break!{variable_nonexist_error("loc get", &data.name)}	
 						}
 						token_index += 3;
 					},
 					ASTNode::LocVarMut(data) => {
 						if let Some(new_v) = s.pop(){
-							let name = &data.name;
-							match vars.mut_loc(name, new_v){
+							match vars.mut_loc(data.num, new_v){
 								0 => (),
 								1 => {
-									err_break!{variable_nonexist_error("loc mut", name)}
+									err_break!{variable_nonexist_error("loc mut", &data.name)}
 								},
 								2 => {
-									let old_v = vars.get_loc(name).unwrap();	
+									let old_v = vars.get_loc(data.num).unwrap();	
 									err_break!{invalid_mutation_error("loc mut", old_v, new_v)}
 								},
 								_ => {err_break!{should_never_get_here_for_func("var mut")}}
