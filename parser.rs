@@ -411,7 +411,29 @@ impl VirtualVars{
         }
     }
 
-    //Add code here for removing all vars of a particular scope.
+    pub fn increase_scope(&mut self){
+        self.scope += 1
+    }
+
+    pub fn decrease_scope(&mut self){
+        if self.scope > 1{
+            //Removes all variables of the current scope before decrease.
+            self.data = self.data
+                .iter()
+                .filter_map(
+                    |((k, s), v)| 
+                {
+                    if *s != self.scope{
+                        Some(((*k, *s), *v))
+                    }else{
+                        None
+                    }
+                }
+                ).collect();
+
+            self.scope -= 1;
+        }
+    }
 
     //Add code here for merging two hashmaps of this form using intersection style.
 
