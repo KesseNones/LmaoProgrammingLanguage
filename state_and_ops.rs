@@ -274,14 +274,14 @@ impl Heap{
 
 #[derive(Clone)]
 pub struct Variables{
-	vars: HashMap<usize, Value>,
+	vars: Vec<Option<Value>>,
 	curr_scope: usize,
 	loc_frames: Vec<(usize, HashMap<usize, Value>)>
 }
 impl Variables{
 	pub fn new() -> Self{
 		Variables{
-			vars: HashMap::new(),
+			vars: vec![None; 64],
 			curr_scope: 0,
 			loc_frames: Vec::new()
 		}
@@ -290,17 +290,26 @@ impl Variables{
 	//Attempts to create a variable of name name with value val. 
 	// Returns boolean of if it succeeded.
 	pub fn mak_var(&mut self, num: usize, val: Value) -> bool{
-		if !self.vars.contains_key(&num){
-			self.vars.insert(num, val);
-			true	
-		}else{
-			false
-		}
+        if num >= self.vars.len(){
+            //Increases size of vars to fit new number.
+            //May result in some wasted space but should be mostly okay.
+            for i in (self.vars.len()..=num){
+                self.vars.push(None);
+            }
+        }
+
+        //Inserts variable into vec if it doesn't exist.
+        if let Some(None) = self.vars.get(num){
+            self.vars[num] = Some(val);
+            true
+        }else{
+            false
+        }
 	}
 
-	//Attempts to get a variable by a name.
+	//Attempts to get a variable. Returns it or None.
 	pub fn get_var(&self, num: usize) -> Option<Value>{
-		self.vars.get(&num).copied()
+		self.vars.get(num).copied()?
 	}
 
 
@@ -310,15 +319,15 @@ impl Variables{
 	// 1 -> the variable doesn't exist
 	// 2 -> the mutation is invalid
 	pub fn mut_var(&mut self, num: usize, new_val: Value) -> usize{
-		match self.vars.get(&num).copied(){
-			Some(old_val) => {
-				if is_valid_mutation(old_val, new_val){
-					self.vars.insert(num, new_val);
+		match self.vars.get(num){
+			Some(Some(old_val)) => {
+				if is_valid_mutation(*old_val, new_val){
+					self.vars[num] = Some(new_val);
 					0
 				}
 				else{2}
 			},
-			None => 1,
+			_ => 1,
 		}
 	}
 
@@ -327,9 +336,9 @@ impl Variables{
 	// If not, nothing happens.
 	// Boolean indicates success.
 	pub fn del_var(&mut self, num: usize) -> bool{
-		match self.vars.get(&num){
-			Some(_) => {self.vars.remove(&num); true},
-			None => false
+		match self.vars.get(num){
+			Some(Some(_)) => {self.vars[num] = None; true},
+			_ => false
 		}
 	}
 	pub fn add_frame(&mut self){
