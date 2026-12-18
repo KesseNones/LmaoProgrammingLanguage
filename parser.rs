@@ -319,7 +319,7 @@ impl NameCache{
 }
 
 #[derive(Clone)]
-struct VirtualVars{
+pub struct VirtualVars{
     data: HashMap<(usize, usize), VirtualStackValue>,
     scope: usize
 }

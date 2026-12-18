@@ -170,6 +170,29 @@ fn func_not_defined(name: &str) -> String{
 		Try defining it using func def !", name)
 }
 
+//Performs semantic checks before runtime 
+//on the AST using virtual data structures.
+fn pre_runtime_check(
+    ast: &ASTNode, 
+    file: &FileInfo, 
+    mut token_index: usize,
+    starter_vs: Option<&VirtualVars>
+) 
+-> Result<(RetCode, usize, VirtualStack, VirtualVars), Box::<String>>{
+    let mut s = VirtualStack::new(); 
+    let mut vs;
+    if let Some(st) = starter_vs{
+        vs = st.clone();
+    }else{
+        vs = VirtualVars::new();
+    }
+    vs.increase_scope();
+
+
+    vs.decrease_scope();
+    Ok((RetCode::Normal, token_index, s, vs))
+}
+
 //Iterates recursively through the AST and effectively runs the program doing so.
 fn run_program(ast: &ASTNode, s: &mut Stack, h: &mut Heap, 
 vars: &mut Variables, fns: &mut Functions, file: &FileInfo, 
