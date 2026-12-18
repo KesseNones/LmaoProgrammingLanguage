@@ -276,7 +276,7 @@ impl Heap{
 pub struct Variables{
 	vars: Vec<Option<Value>>,
 	curr_scope: usize,
-	loc_frames: Vec<(usize, HashMap<usize, Value>)>
+	loc_frames: Vec<(usize, Vec<(usize, Value)>)>
 }
 impl Variables{
 	pub fn new() -> Self{
@@ -361,23 +361,32 @@ impl Variables{
 
 		//Creates local var frame if it doesn't exist for current scope.
 		if len == 0 || self.loc_frames[len - 1].0 != self.curr_scope{
-			self.loc_frames.push((self.curr_scope, HashMap::new()));
+			self.loc_frames.push((self.curr_scope, Vec::new()));
 			len += 1;
 		}
 
-		if !self.loc_frames[len - 1].1.contains_key(&num){
-			self.loc_frames[len - 1].1.insert(num, val);
-			true	
-		}else{false}
+        let curr = &mut self.loc_frames[len - 1].1;
+
+        //If variable already exists, it fails to make it.
+        for (k, _) in curr.iter().rev(){
+            if *k == num{
+                return false;
+            } 
+        }
+
+        curr.push((num, val));
+        true
 	}
 
 	//Traverses back up the stack, searching each frame for the given variable.
 	// If found, it's returned, if not, it's none.
 	pub fn get_loc(&self, num: usize) -> Option<Value>{
 		for frame in self.loc_frames.iter().rev(){
-			if let Some(v) = frame.1.get(&num).copied(){
-				return Some(v);
-			}
+            for (k, v) in frame.1.iter().rev(){
+                if *k == num{
+                    return Some(*v);
+                }
+            }
 		}
 		None
 	}
@@ -385,12 +394,19 @@ impl Variables{
 	//Like mut_var but handles the multi-scoping logic.
 	pub fn mut_loc(&mut self, num: usize, new_val: Value) -> usize{
 		for frame in self.loc_frames.iter_mut().rev(){
-			if let Some(v) = frame.1.get(&num).copied(){
-				if is_valid_mutation(v, new_val){
-					frame.1.insert(num, new_val);
-					return 0;
-				}else{return 2;}
-			}
+            let mut loc: usize = frame.1.len() - 1;
+            for (k, v) in frame.1.iter().rev(){
+                if *k == num{
+                    if is_valid_mutation(*v, new_val){
+                        frame.1[loc].1 = new_val;
+                        return 0;
+                    }else{
+                        return 2;
+                    }
+                }
+                loc -= 1;
+            }
+
 		}
 		1
 	}
