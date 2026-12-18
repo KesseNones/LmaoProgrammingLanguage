@@ -348,12 +348,21 @@ mut token_index: usize) -> Result<(RetCode, usize), Box::<String>>
                         }
                     },
                     ASTNode::While(data) => {
+                        let mut body_ran = false;
                         loop {
-                            match s.pop(){
+                            let fetch_res: Option<Value>;
+                            if !body_ran{
+                                fetch_res = s.pop();
+                            }else{
+                                fetch_res = s.get_prev_top();
+                            }
+
+                            match fetch_res{
                                 Some(Value::Boolean(b)) => {
                                     if b{
 										let body_res = 
 										run_program(&data.body, s, h, vars, fns, file, token_index + 1);
+                                        body_ran = true;
 
 										match body_res{
 											Ok((RetCode::Normal, _)) => (),

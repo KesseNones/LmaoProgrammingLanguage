@@ -22,14 +22,20 @@ const NULL: Value = Value::NULLBox;
 pub struct Stack{
 	data: Vec<Value>,
     frame_bottoms: Vec<usize>,
+    prev_top: Option<Value>
 }
 impl Stack{
 	pub fn new() -> Self{
 		Stack{
             data: Vec::with_capacity(16),
             frame_bottoms: Vec::new(),
+            prev_top: None
         }
 	}
+
+    pub fn get_prev_top(&self) -> Option<Value>{
+        self.prev_top
+    }
     
     pub fn get_curr_frame_bottom(&self) -> usize{
         *self.frame_bottoms.last().unwrap_or(&0)
@@ -42,7 +48,15 @@ impl Stack{
 
     //Removes stack frame from stack.
     pub fn remove_frame(&mut self){
-        if self.get_curr_frame_bottom() != 0{
+        //Saves the top of the stack before removing the current frame.
+        if self.data.len() > self.get_curr_frame_bottom(){
+            self.prev_top = self.data.last().copied(); 
+        }else{
+            self.prev_top = None;
+        }
+
+        //Removes the current stack frame.
+        if self.frame_bottoms.len() > 1{
             self.data.truncate(self.get_curr_frame_bottom());
         }
         self.frame_bottoms.pop();
