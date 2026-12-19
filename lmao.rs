@@ -209,6 +209,12 @@ fn pre_runtime_check(
                         let vval = VirtualStackValue::heap_to_virt(hv);
                         s.push(vval);
                     },
+					ASTNode::Sop(id) => {
+                        if let Some(e) = check_stack_op(*id, &mut s){
+                            err_break!{e}
+                        }
+					},
+                    //REMOVE CATCH-ALL LATER!
                     _ => {},
                 }
 				token_index += 1;

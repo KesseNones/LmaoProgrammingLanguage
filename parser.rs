@@ -1957,7 +1957,7 @@ fn binary_op_check(
 
 //Goes through and makes sure types 
 //and arg counts are valid for all stack ops.
-fn check_stack_op(op: StackOperator, st: &mut VirtualStack) 
+pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack) 
 -> Option<String>
 {
     match op{
