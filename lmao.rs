@@ -205,6 +205,10 @@ fn pre_runtime_check(
                         let vval = VirtualStackValue::val_to_virt(*v);
                         s.push(vval);
                     },
+					ASTNode::HeapVal(hv) => {
+                        let vval = VirtualStackValue::heap_to_virt(hv);
+                        s.push(vval);
+                    },
                     _ => {},
                 }
 				token_index += 1;
