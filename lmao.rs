@@ -178,7 +178,7 @@ fn pre_runtime_check(
     mut token_index: usize,
     starter_vs: Option<&VirtualVars>
 ) 
--> Result<(RetCode, usize, VirtualStack, VirtualVars), Box::<String>>{
+-> Result<(usize, VirtualVars), Box::<String>>{
     let mut s = VirtualStack::new(); 
     let mut vs;
     if let Some(st) = starter_vs{
@@ -188,9 +188,51 @@ fn pre_runtime_check(
     }
     vs.increase_scope();
 
+    let mut deferred: Option<Vec<Rc<DeferData>>> = None;
+	let mut err: Option<Box<String>> = None; 
+
+	macro_rules! err_break{
+		($err:expr) => {
+			err = Some(bformat!("{}", file.err_str_tok(&$err, token_index))); break;	
+		};
+	}
+
+    match ast{
+        ASTNode::Expression(nodes) => {
+            for node in nodes.iter(){
+                match node{
+                    _ => {},
+                }
+				token_index += 1;
+            }
+        },
+        _ => {err = Some(Box::new("Should never get to this point in running!".to_string()))},
+    }
+	
+	if let (Some(def), None) = (deferred, &err){
+		for expr in def.iter().rev(){
+			let expr_res = 
+			pre_runtime_check(
+                &expr.body, file, 
+                expr.start_token_index + 1, Some(&vs)
+            );
+
+            match expr_res{
+                Ok((_, vs_prime)) => vs = vs_prime,
+                Err(e) => {
+                    err = Some(bformat!("{}", file.err_str_tok(&e, expr.start_token_index)));
+                    break;
+                },
+            }
+		}
+	}	
 
     vs.decrease_scope();
-    Ok((RetCode::Normal, token_index, s, vs))
+    if let Some(error) = err{
+        Err(error)
+    }else{
+        Ok((token_index, vs))
+    }
 }
 
 //Iterates recursively through the AST and effectively runs the program doing so.
