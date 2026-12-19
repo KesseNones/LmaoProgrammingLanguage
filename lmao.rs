@@ -201,6 +201,10 @@ fn pre_runtime_check(
         ASTNode::Expression(nodes) => {
             for node in nodes.iter(){
                 match node{
+					ASTNode::Val(v) => {
+                        let vval = VirtualStackValue::val_to_virt(*v);
+                        s.push(vval);
+                    },
                     _ => {},
                 }
 				token_index += 1;
