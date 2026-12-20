@@ -629,9 +629,20 @@ prev_state: Option<(Stack, Heap, Variables, Functions)>
     match parse_string_to_ast(&argv, program_string){
         Ok(ast) => {
             if let ASTNode::File(data) = ast{
-                let res = run_program(&data.program, &mut s, &mut h, 
-                &mut vs, &mut fs, &data.file, 0);
-                (res, s, h, vs, fs)
+                if let Err(e) = 
+                    pre_runtime_check(
+                        &data.program, 
+                        &data.file, 
+                        0,
+                        None
+                    )
+                {
+                    (Err(e), s, h, vs, fs) 
+                }else{
+                    let res = run_program(&data.program, &mut s, &mut h, 
+                    &mut vs, &mut fs, &data.file, 0);
+                    (res, s, h, vs, fs)
+                }
             }else{
                 let e = Err(bformat!("Parsing error! Top level of AST must be type File! Received node: {}", ast));
                 (e, s, h, vs, fs)
