@@ -2045,6 +2045,15 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
     }
 }
 
+//Heap Check. Will implement later.
+pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack) 
+-> Option<String>
+{
+    match op{
+        _ => None
+    }
+}
+
 //This function does the heavy-lifting of recursively building the AST and checking stuff.
 fn make_ast_prime(
     file: Rc<FileInfo>,
