@@ -214,6 +214,9 @@ fn pre_runtime_check(
                             err_break!{e}
                         }
                     },
+                    ASTNode::Hop(id) => {
+                        //Heap operator check here!
+                    },
                     //REMOVE CATCH-ALL LATER!
                     _ => {},
                 }

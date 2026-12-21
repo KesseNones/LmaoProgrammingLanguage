@@ -865,6 +865,11 @@ impl StackOperator{
         match_call!{op_match}
     }
 }
+macro_rules! ho {
+    ($variant:ident) => {
+        HeapOperator::$variant
+    };
+}
 
 #[derive(PartialEq, Eq, Clone, Copy)]
 pub enum HeapOperator{
@@ -1916,43 +1921,55 @@ fn vsv_is_float(v: VirtualStackValue) -> bool{
     }
 }
 
-fn insufficient_stack_op_args(op: StackOperator, expected: u32, received: u32) 
--> String
-{
-    format!("Insufficient arguments provided for {}! Expected {}, only got {}!", 
-        op.stringify(), expected, received)
+macro_rules! binary_op_def {
+    ($fn1_name:ident, $fn2_name:ident, $fn3_name:ident, $op_type:ty) => {
+        fn $fn1_name(op: $op_type, expected: u32, received: u32) 
+        -> String
+        {
+            format!("Insufficient arguments provided for {}! Expected {}, only got {}!", 
+                op.stringify(), expected, received)
+        }
+
+        fn $fn2_name(op: $op_type, a: VirtualStackValue, b: VirtualStackValue) 
+        -> String
+        {
+            format!("Invalid two types provided for operator {}! Received {} and {}", 
+                op.stringify(), a, b)
+        }
+
+        //Performs a binary operator check using the provided closure.
+        fn $fn3_name(
+            op: $op_type, st: &mut VirtualStack, 
+            pred: impl Fn(VirtualStackValue, VirtualStackValue) -> bool
+        ) -> Option<String>
+        {
+            match (st.pop(), st.pop()){
+                (Some(b), Some(a)) => {
+                    if pred(a, b){
+                        st.push(a);
+                        None
+                    }else{
+                        Some($fn2_name(op, a, b))
+                    }
+                },
+                (Some(_), None) => {
+                    Some($fn1_name(op, 2, 1))
+                },
+                (None, None) => {
+                    Some($fn1_name(op, 2, 0))
+                },
+                _ => panic!("BAD BAD BAD!")
+            } 
+        }
+        
+    };
 }
 
-fn invalid_two_provided(op: StackOperator, a: VirtualStackValue, b: VirtualStackValue) 
--> String
-{
-    format!("Invalid two types provided for operator {}! Received {} and {}", 
-        op.stringify(), a, b)
+binary_op_def!{insufficient_stack_op_args, invalid_two_for_stack_op, 
+    binary_sop_check, StackOperator
 }
-
-//Performs a binary operator check using the provided closure.
-fn binary_op_check(
-    op: StackOperator, st: &mut VirtualStack, 
-    pred: impl Fn(VirtualStackValue, VirtualStackValue) -> bool
-) -> Option<String>
-{
-    match (st.pop(), st.pop()){
-        (Some(b), Some(a)) => {
-            if pred(a, b){
-                st.push(a);
-                None
-            }else{
-                Some(invalid_two_provided(op, a, b))
-            }
-        },
-        (Some(_), None) => {
-            Some(insufficient_stack_op_args(op, 2, 1))
-        },
-        (None, None) => {
-            Some(insufficient_stack_op_args(op, 2, 0))
-        },
-        _ => panic!("BAD BAD BAD!")
-    } 
+binary_op_def!{insufficient_heap_op_args, invalid_two_for_heap_op, 
+    binary_hop_check, HeapOperator
 }
 
 //Goes through and makes sure types 
@@ -1963,11 +1980,11 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
     match op{
         //Basic arithmetic operators 
         so!(Add) | so!(Sub) | so!(Mul) | so!(Div) =>{
-            binary_op_check(op, st, 
+            binary_sop_check(op, st, 
                 |x, y| x == y && (vsv_is_integer(x) || vsv_is_float(x)))
         },
-        so!(Mod) => binary_op_check(op, st, |x, y| x == y && vsv_is_integer(x)), 
-        so!(Pow) => binary_op_check(op, st, |x, y| x == y && vsv_is_float(x)), 
+        so!(Mod) => binary_sop_check(op, st, |x, y| x == y && vsv_is_integer(x)), 
+        so!(Pow) => binary_sop_check(op, st, |x, y| x == y && vsv_is_float(x)), 
 
         so!(I8Max) => {st.push(vsv!(I8)); None},
         so!(I16Max) => {st.push(vsv!(I16)); None},
