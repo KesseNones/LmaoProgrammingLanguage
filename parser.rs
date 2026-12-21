@@ -1921,19 +1921,34 @@ fn vsv_is_float(v: VirtualStackValue) -> bool{
     }
 }
 
+fn vsv_is_non_null_box(v: VirtualStackValue) -> bool{
+    return vsv_match!{
+        v, 
+        SBx, LBx, OBx, MBx
+    }
+}
+
+fn vsv_is_null_box(v: VirtualStackValue) -> bool{
+    return vsv_match!{
+        v, 
+        NBx
+    }
+}
+
 macro_rules! binary_op_def {
     ($fn1_name:ident, $fn2_name:ident, $fn3_name:ident, $op_type:ty) => {
         fn $fn1_name(op: $op_type, expected: u32, received: u32) 
         -> String
         {
-            format!("Insufficient arguments provided for {}! Expected {}, only got {}!", 
+            format!(
+        "Insufficient arguments provided for operator \"{}\"! Expected {}, only got {}!", 
                 op.stringify(), expected, received)
         }
 
         fn $fn2_name(op: $op_type, a: VirtualStackValue, b: VirtualStackValue) 
         -> String
         {
-            format!("Invalid two types provided for operator {}! Received {} and {}", 
+            format!("Invalid two types provided for operator \"{}\"! Received {} and {}", 
                 op.stringify(), a, b)
         }
 
@@ -2041,6 +2056,15 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 Some(insufficient_stack_op_args(op, 1, 0))
             }
         },
+        so!(Equal) | so!(NotEqual) => {
+            binary_sop_check(op, st, 
+                |x, y| 
+                    (x == y) || 
+                    (vsv_is_non_null_box(x) && vsv_is_null_box(y)) ||
+                    (vsv_is_non_null_box(y) && vsv_is_null_box(x))
+            )
+        },
+        //SWITCH TO PANIC LATER!
         _ => None
     }
 }
