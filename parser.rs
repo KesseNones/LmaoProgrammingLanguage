@@ -1994,6 +1994,52 @@ binary_op_def!{insufficient_heap_op_args, invalid_two_for_heap_op,
     binary_hop_check, HeapOperator
 }
 
+macro_rules! unary_op_def{
+    ($fn1_name:ident, $fn2_name:ident, $fn3_name:ident, $op_type:ty) => {
+        fn $fn1_name(op: $op_type) 
+        -> String
+        {
+            "Insufficient arguments provided for operator \"{}\"! \
+                Expected 1 but got 0!".to_string()
+        }
+
+        fn $fn2_name(op: $op_type, a: VirtualStackValue) 
+        -> String
+        {
+            format!("Invalid type provided for operator \"{}\"! Received {}", 
+                op.stringify(), a)
+        }
+
+        //Performs unary check.
+        fn $fn3_name(
+            op: $op_type, st: &mut VirtualStack, 
+            pred: impl Fn(VirtualStackValue) -> bool,
+            mutator: impl Fn(&mut VirtualStack) -> ()
+        ) -> Option<String>
+        {
+            match st.pop(){
+                Some(v) => {
+                    if pred(v){
+                        mutator(st);
+                        None
+                    }else{
+                        Some($fn2_name(op, v))
+                    }
+                },
+                None => Some($fn1_name(op))
+            } 
+        }
+        
+    };
+}
+
+unary_op_def!{no_stack_op_arg, invalid_stack_op, 
+    unary_stack_op_check, StackOperator
+}
+unary_op_def!{no_heap_op_arg, invalid_heap_op, 
+    unary_heap_op_check, HeapOperator
+}
+
 //Goes through and makes sure types 
 //and arg counts are valid for all stack ops.
 pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack) 
