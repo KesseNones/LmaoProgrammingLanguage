@@ -1999,8 +1999,7 @@ macro_rules! unary_op_def{
         fn $fn1_name(op: $op_type) 
         -> String
         {
-            "Insufficient arguments provided for operator \"{}\"! \
-                Expected 1 but got 0!".to_string()
+            format!("Insufficient arguments provided for operator \"{}\"! Expected 1 but got 0!", op.stringify())
         }
 
         fn $fn2_name(op: $op_type, a: VirtualStackValue) 
@@ -2034,10 +2033,10 @@ macro_rules! unary_op_def{
 }
 
 unary_op_def!{no_stack_op_arg, invalid_stack_op, 
-    unary_stack_op_check, StackOperator
+    unary_sop_check, StackOperator
 }
 unary_op_def!{no_heap_op_arg, invalid_heap_op, 
-    unary_heap_op_check, HeapOperator
+    unary_hop_check, HeapOperator
 }
 
 //Goes through and makes sure types 
@@ -2128,6 +2127,13 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |x, y| vsv_is_bool(x) && vsv_is_bool(y)
             )
         },
+        so!(Not) => {
+            unary_sop_check(
+                op, st, 
+                |v| vsv_is_bool(v),
+                |s| s.push(vsv!(Bool))
+            ) 
+        }
         //SWITCH TO PANIC LATER!
         _ => None
     }
