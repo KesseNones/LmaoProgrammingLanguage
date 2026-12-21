@@ -1935,6 +1935,13 @@ fn vsv_is_null_box(v: VirtualStackValue) -> bool{
     }
 }
 
+fn vsv_is_bool(v: VirtualStackValue) -> bool{
+    return vsv_match!{
+        v, 
+        Bool
+    }
+}
+
 macro_rules! binary_op_def {
     ($fn1_name:ident, $fn2_name:ident, $fn3_name:ident, $op_type:ty) => {
         fn $fn1_name(op: $op_type, expected: u32, received: u32) 
@@ -2062,6 +2069,17 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                     (x == y) || 
                     (vsv_is_non_null_box(x) && vsv_is_null_box(y)) ||
                     (vsv_is_non_null_box(y) && vsv_is_null_box(x))
+            )
+        },
+        so!(GreaterThan) | so!(LessThan) | 
+        so!(GreaterThanEqualTo) | so!(LessThanEqualTo) => {
+            binary_sop_check(op, st, 
+                |x, y| (x == y)  
+            )
+        },
+        so!(And) | so!(Or) | so!(Xor) => {
+            binary_sop_check(op, st, 
+                |x, y| vsv_is_bool(x) && vsv_is_bool(y)
             )
         },
         //SWITCH TO PANIC LATER!
