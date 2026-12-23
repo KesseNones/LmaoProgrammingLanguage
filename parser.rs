@@ -2189,6 +2189,13 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
             st.push(vsv!(Chr)); 
             None
         },
+        so!(LeaveScopeIfTrue) => {
+            unary_sop_check(
+                op, st,
+                |v| vsv_is_bool(v),
+                |_, _| ()
+            )
+        },
         //SWITCH TO PANIC LATER!
         _ => None
     }
