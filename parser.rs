@@ -2086,11 +2086,11 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
             )
         },
         so!(Drop) => {
-            if let None = st.pop(){
-                Some(insufficient_stack_op_args(op, 1, 0))
-            }else{
-                None
-            }
+            unary_sop_check(
+                op, st,
+                |_| true,
+                |s, _| {s.pop();}
+            )
         },
         so!(DropStack) => {st.data.clear(); None},
         so!(Rot) => {
