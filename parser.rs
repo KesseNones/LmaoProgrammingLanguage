@@ -2096,7 +2096,7 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
             unary_sop_check(
                 op, st,
                 |_| true,
-                |s, _| {s.pop();}
+                |_, _| ()
             )
         },
         so!(DropStack) => {st.data.clear(); None},
@@ -2176,6 +2176,13 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 op, st, 
                 |x, y| x == vsv!(ISz) && vsv_is_integer(y),
                 |s, _, y| s.push(y)
+            )
+        },
+        so!(PrintChar) => {
+            unary_sop_check(
+                op, st,
+                |v| vsv_is_char(v),
+                |_, _| ()
             )
         },
         //SWITCH TO PANIC LATER!
