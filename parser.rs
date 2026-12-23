@@ -2196,6 +2196,10 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |_, _| ()
             )
         },
+        so!(TimeUnixNow) => {
+            st.push(vsv!(F64));
+            None
+        },
         //SWITCH TO PANIC LATER!
         _ => None
     }
