@@ -1967,7 +1967,7 @@ macro_rules! binary_op_def {
         ) -> Option<String>
         {
             match (st.pop(), st.pop()){
-                (Some(b), Some(a)) => {
+                (Some(a), Some(b)) => {
                     if pred(a, b){
                         mutator(st, a, b);
                         None
@@ -2079,16 +2079,11 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
         so!(UsizeMax) => {st.push(vsv!(USz)); None},
 
         so!(Swap) => {
-            match (st.pop(), st.pop()){
-                (Some(a), Some(b)) => {
-                    st.push(a);
-                    st.push(b);
-                    None
-                },
-                (Some(_), None) => Some(insufficient_stack_op_args(op, 2, 1)),
-                (None, None) => Some(insufficient_stack_op_args(op, 2, 0)),
-                _ => panic!("BAD BAD BAD2!"),
-            }  
+            binary_sop_check(
+                op, st, 
+                |_, _| true, 
+                |s, x, y| {s.push(x); s.push(y);} 
+            )
         },
         so!(Drop) => {
             if let None = st.pop(){
