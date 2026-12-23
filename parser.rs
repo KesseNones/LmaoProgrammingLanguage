@@ -2200,6 +2200,13 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
             st.push(vsv!(F64));
             None
         },
+        so!(TimeWait) => {
+            unary_sop_check(
+                op, st, 
+                |v| vsv_is_float(v),
+                |_, _| ()
+            )
+        },
         //SWITCH TO PANIC LATER!
         _ => None
     }
