@@ -2185,6 +2185,10 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |_, _| ()
             )
         },
+        so!(ReadChar) => {
+            st.push(vsv!(Chr)); 
+            None
+        },
         //SWITCH TO PANIC LATER!
         _ => None
     }
