@@ -2108,13 +2108,11 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
             }
         },
         so!(Dup) => {
-            if let Some(v) = st.pop(){
-                st.push(v);
-                st.push(v);
-                None
-            }else{
-                Some(insufficient_stack_op_args(op, 1, 0))
-            }
+            unary_sop_check(
+                op, st, 
+                |_| true,
+                |s, v| {s.push(v); s.push(v);}
+            )
         },
         so!(Equal) | so!(NotEqual) => {
             binary_sop_check(op, st, 
