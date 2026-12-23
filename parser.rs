@@ -1962,13 +1962,14 @@ macro_rules! binary_op_def {
         //Performs a binary operator check using the provided closure.
         fn $fn3_name(
             op: $op_type, st: &mut VirtualStack, 
-            pred: impl Fn(VirtualStackValue, VirtualStackValue) -> bool
+            pred: impl Fn(VirtualStackValue, VirtualStackValue) -> bool,
+            mutator: impl Fn(&mut VirtualStack, VirtualStackValue, VirtualStackValue) -> () 
         ) -> Option<String>
         {
             match (st.pop(), st.pop()){
                 (Some(b), Some(a)) => {
                     if pred(a, b){
-                        st.push(a);
+                        mutator(st, a, b);
                         None
                     }else{
                         Some($fn2_name(op, a, b))
@@ -2048,10 +2049,22 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
         //Basic arithmetic operators 
         so!(Add) | so!(Sub) | so!(Mul) | so!(Div) =>{
             binary_sop_check(op, st, 
-                |x, y| x == y && (vsv_is_integer(x) || vsv_is_float(x)))
+                |x, y| x == y && (vsv_is_integer(x) || vsv_is_float(x)),
+                |s, x, y| s.push(x)
+            )
         },
-        so!(Mod) => binary_sop_check(op, st, |x, y| x == y && vsv_is_integer(x)), 
-        so!(Pow) => binary_sop_check(op, st, |x, y| x == y && vsv_is_float(x)), 
+        so!(Mod) => {
+            binary_sop_check(op, st, 
+                |x, y| x == y && vsv_is_integer(x),
+                |s, x, y| s.push(x)
+            )
+        }, 
+        so!(Pow) => {
+            binary_sop_check(op, st, 
+                |x, y| x == y && vsv_is_float(x),
+                |s, x, y| s.push(x)
+            )
+        }, 
 
         so!(I8Max) => {st.push(vsv!(I8)); None},
         so!(I16Max) => {st.push(vsv!(I16)); None},
@@ -2113,18 +2126,21 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |x, y| 
                     (x == y) || 
                     (vsv_is_non_null_box(x) && vsv_is_null_box(y)) ||
-                    (vsv_is_non_null_box(y) && vsv_is_null_box(x))
+                    (vsv_is_non_null_box(y) && vsv_is_null_box(x)),
+                    |s, _, _| s.push(vsv!(Bool))
             )
         },
         so!(GreaterThan) | so!(LessThan) | 
         so!(GreaterThanEqualTo) | so!(LessThanEqualTo) => {
             binary_sop_check(op, st, 
-                |x, y| (x == y)  
+                |x, y| (x == y),
+                |s, _, _| s.push(vsv!(Bool))
             )
         },
         so!(And) | so!(Or) | so!(Xor) => {
             binary_sop_check(op, st, 
-                |x, y| vsv_is_bool(x) && vsv_is_bool(y)
+                |x, y| vsv_is_bool(x) && vsv_is_bool(y),
+                |s, _, _| s.push(vsv!(Bool))
             )
         },
         so!(Not) => {
