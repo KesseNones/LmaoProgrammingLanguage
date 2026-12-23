@@ -1942,6 +1942,13 @@ fn vsv_is_bool(v: VirtualStackValue) -> bool{
     }
 }
 
+fn vsv_is_char(v: VirtualStackValue) -> bool{
+    return vsv_match!{
+        v, 
+        Chr 
+    }
+}
+
 macro_rules! binary_op_def {
     ($fn1_name:ident, $fn2_name:ident, $fn3_name:ident, $op_type:ty) => {
         fn $fn1_name(op: $op_type, expected: u32, received: u32) 
@@ -2143,6 +2150,13 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |s, v| s.push(v)
             ) 
         }
+        so!(IsWhitespaceChar) | so!(IsAlphaChar) | so!(IsNumChar) => {
+            unary_sop_check(
+                op, st, 
+                |c| vsv_is_char(c),
+                |s, _| s.push(vsv!(Bool))
+            )
+        },
         //SWITCH TO PANIC LATER!
         _ => None
     }
