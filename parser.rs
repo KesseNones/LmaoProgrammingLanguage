@@ -2013,13 +2013,13 @@ macro_rules! unary_op_def{
         fn $fn3_name(
             op: $op_type, st: &mut VirtualStack, 
             pred: impl Fn(VirtualStackValue) -> bool,
-            mutator: impl Fn(&mut VirtualStack) -> ()
+            mutator: impl Fn(&mut VirtualStack, VirtualStackValue) -> () 
         ) -> Option<String>
         {
             match st.pop(){
                 Some(v) => {
                     if pred(v){
-                        mutator(st);
+                        mutator(st, v);
                         None
                     }else{
                         Some($fn2_name(op, v))
@@ -2131,7 +2131,7 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
             unary_sop_check(
                 op, st, 
                 |v| vsv_is_bool(v),
-                |s| s.push(vsv!(Bool))
+                |s, v| s.push(v)
             ) 
         }
         //SWITCH TO PANIC LATER!
