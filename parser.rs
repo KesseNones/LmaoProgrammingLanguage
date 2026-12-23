@@ -2207,8 +2207,7 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |_, _| ()
             )
         },
-        //SWITCH TO PANIC LATER!
-        _ => None
+        so!(Unknown) => panic!("Should never have an unknown operator!")
     }
 }
 
