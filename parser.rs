@@ -2050,19 +2050,19 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
         so!(Add) | so!(Sub) | so!(Mul) | so!(Div) =>{
             binary_sop_check(op, st, 
                 |x, y| x == y && (vsv_is_integer(x) || vsv_is_float(x)),
-                |s, x, y| s.push(x)
+                |s, x, _| s.push(x)
             )
         },
         so!(Mod) => {
             binary_sop_check(op, st, 
                 |x, y| x == y && vsv_is_integer(x),
-                |s, x, y| s.push(x)
+                |s, x, _| s.push(x)
             )
         }, 
         so!(Pow) => {
             binary_sop_check(op, st, 
                 |x, y| x == y && vsv_is_float(x),
-                |s, x, y| s.push(x)
+                |s, x, _| s.push(x)
             )
         }, 
 
