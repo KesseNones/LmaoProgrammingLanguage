@@ -2157,6 +2157,13 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
                 |s, _| s.push(vsv!(Bool))
             )
         },
+        so!(BitOr) | so!(BitAnd) | so!(BitXor) => {
+            binary_sop_check(
+                op, st, 
+                |x, y| x == y && vsv_is_integer(x) && vsv_is_integer(y),
+                |s, x, _| s.push(x)
+            )
+        }
         //SWITCH TO PANIC LATER!
         _ => None
     }
