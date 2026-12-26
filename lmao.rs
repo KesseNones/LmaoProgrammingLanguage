@@ -215,7 +215,9 @@ fn pre_runtime_check(
                         }
                     },
                     ASTNode::Hop(id) => {
-                        //Heap operator check here!
+                        if let Some(e) = check_heap_op(*id, &mut s){
+                            err_break!{e}
+                        }
                     },
                     //REMOVE CATCH-ALL LATER!
                     _ => {},

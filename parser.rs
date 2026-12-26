@@ -2216,6 +2216,14 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
 -> Option<String>
 {
     match op{
+        ho!(DeepDup) => {
+            unary_hop_check(
+                op, st,
+                |v| vsv_is_non_null_box(v),
+                |s, v| {s.push(v); s.push(v);}
+            )
+        },
+        //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
 }
