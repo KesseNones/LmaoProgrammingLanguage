@@ -1963,7 +1963,7 @@ macro_rules! binary_op_def {
         -> String
         {
             format!("Invalid two types provided for operator \"{}\"! Received {} and {}", 
-                op.stringify(), a, b)
+                op.stringify(), b, a)
         }
 
         //Performs a binary operator check using the provided closure.
@@ -2235,6 +2235,16 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
                 op, st, 
                 |a, b| (a == b) && (a == vsv!(SBx)),
                 |s, _, _| s.push(vsv!(ISz))
+            )
+        },
+        ho!(Push) => {
+            binary_hop_check(
+                op, st, 
+                |a, b| {
+                    (b == vsv!(LBx)) ||
+                    (b == vsv!(SBx) && a == vsv!(Chr))
+                },
+                |s, _, b| s.push(b)
             )
         },
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
