@@ -122,7 +122,35 @@ Result<RetCode, String>
 
         (StringCompare, string_compare), (Concat, concat),
 
-        (Push, list_push), (Pop, list_pop), (Fpush, list_front_push), 
+        (Push, list_push), 
+
+        //DESTROY LATER
+        (Pop, list_pop), 
+
+        //MAP TO ACTUAL FUNCTIONS LATER!
+        (I8Pop, list_pop), 
+        (I16Pop, list_pop), 
+        (I32Pop, list_pop), 
+        (I64Pop, list_pop), 
+        (IsizePop, list_pop), 
+        (U8Pop, list_pop), 
+        (U16Pop, list_pop), 
+        (U32Pop, list_pop), 
+        (U64Pop, list_pop), 
+        (UsizePop, list_pop), 
+        (F32Pop, list_pop),
+        (F64Pop, list_pop),
+        (CharPop, list_pop),
+        (BooleanPop, list_pop),
+        (StringBoxPop, list_pop),
+        (ListBoxPop, list_pop),
+        (ObjectBoxPop, list_pop),
+        (MiscBoxPop, list_pop),
+        (NullBoxPop, list_pop),
+
+
+        (Fpush, list_front_push), 
+
         (Fpop, list_front_pop), (Index, index), (Length, length),
 
         (IsEmpty, is_empty), (Clear, list_clear), 

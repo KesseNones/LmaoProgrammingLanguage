@@ -875,7 +875,21 @@ macro_rules! ho {
 pub enum HeapOperator{
     DeepDup, Concat, StringCompare,
 
-    Push, Pop, Fpush, Fpop, Index, Length,
+    Push, 
+
+    //Type-checked pops.
+    Pop, // <-- DESTROY LATER!
+    I8Pop, I16Pop, I32Pop, I64Pop, IsizePop,
+    U8Pop, U16Pop, U32Pop, U64Pop, UsizePop,
+    F32Pop, F64Pop,
+    CharPop, BooleanPop, 
+    StringBoxPop, ListBoxPop, ObjectBoxPop,
+    MiscBoxPop, NullBoxPop,
+
+    Fpush, 
+    Fpop, 
+    Index, 
+    Length,
 
     IsEmpty, Clear, Contains, ChangeItemAt,
     
@@ -904,7 +918,30 @@ macro_rules! match_call{
 
             ("stringCompare", StringCompare), ("++", Concat),
 
-            ("push", Push), ("p", Push), ("pop", Pop), ("po", Pop), 
+            ("push", Push), ("p", Push), 
+
+            //GET RID OF LATER!
+            ("pop", Pop), ("po", Pop),
+
+            ("i8Pop", I8Pop), 
+            ("i16Pop", I16Pop), 
+            ("i32Pop", I32Pop), 
+            ("i64Pop", I64Pop), 
+            ("iSizePop", IsizePop), 
+            ("u8Pop", U8Pop), 
+            ("u16Pop", U16Pop), 
+            ("u32Pop", U32Pop), 
+            ("u64Pop", U64Pop), 
+            ("uSizePop", UsizePop), 
+            ("f32Pop", F32Pop),
+            ("f64Pop", F64Pop),
+            ("charPop", CharPop),
+            ("booleanPop", BooleanPop),
+            ("StringPop", StringBoxPop),
+            ("ObjectPop", ObjectBoxPop),
+            ("MiscBoxPop", MiscBoxPop),
+            ("NullBoxPop", NullBoxPop),
+            
             ("fpush", Fpush), ("fp", Fpush), ("fpop", Fpop), ("fpo", Fpop), 
             ("index", Index), ("length", Length), ("len", Length),
 
