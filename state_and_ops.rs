@@ -1151,31 +1151,38 @@ fn pop_error(op_name: &str, collection_type: &str) -> String{
     )
 }
 
-pub fn pop_i8(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
-    let op_name = "i8Pop"; 
-    match s.pop(){
-        Some(Value::ListBox(bn)) => {
-            let bx = Value::ListBox(bn);
-            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
-                if let Some(Value::Int8(v)) = ls.pop(){
-                    s.push(bx);
-                    s.push(Value::Int8(v));
-                    Ok(RetCode::Normal)
-                }else{
-                    Err(pop_error(op_name, "List"))
-                }
-            }else{
-                Err(bad_box_error(op_name, bx, NULL, false))
+macro_rules! numerical_pop_def {
+    ($fn_name:ident, $op_name:literal, $type:ident) => {
+        pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+            let op_name = $op_name; 
+            match s.pop(){
+                Some(Value::ListBox(bn)) => {
+                    let bx = Value::ListBox(bn);
+                    if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
+                        if let Some(Value::$type(v)) = ls.pop(){
+                            s.push(bx);
+                            s.push(Value::$type(v));
+                            Ok(RetCode::Normal)
+                        }else{
+                            Err(pop_error(op_name, "List"))
+                        }
+                    }else{
+                        Err(bad_box_error(op_name, bx, NULL, false))
+                    }
+                },
+                Some(v) => {
+                    Err(format!("Operator ({}) error! Top of stack needs \
+                        to be of type ListBox! Attempted value: {}", op_name, v))
+                },
+                None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
             }
-        },
-        Some(v) => {
-            Err(format!("Operator ({}) error! Top of stack needs \
-                to be of type ListBox! Attempted value: {}", op_name, v))
-        },
-        None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
-    }
+        }
+    }; 
 }
 
+numerical_pop_def!{
+    pop_i8, "i8Pop", Int8
+}
 
 //Pops from the end of a list/string and pushes the popped thing to the stack.
 pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
