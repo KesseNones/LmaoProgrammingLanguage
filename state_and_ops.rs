@@ -1142,11 +1142,40 @@ pub fn list_push(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
     }
 }
 
-//Generates error string for 0 length errors for pop and fpop error.
-pub fn pop_error(op_type: &str, collection_type: &str, op_detail: &str) -> String{
-    format!("Operator ({}) error! {} needs to be greater \
-        than length 0 for {} operation to actually pop something!", op_type, collection_type, op_detail)
+//Makes error for empty list or list 
+//with last value not matching desired pop type.
+fn pop_error(op_name: &str, collection_type: &str) -> String{
+    format!("Operator ({}) error! {} needs length greater \
+        than 0 and acquired value must match type requested by {}!", 
+        op_name, collection_type, op_name
+    )
 }
+
+pub fn pop_i8(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+    let op_name = "i8Pop"; 
+    match s.pop(){
+        Some(Value::ListBox(bn)) => {
+            let bx = Value::ListBox(bn);
+            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
+                if let Some(Value::Int8(v)) = ls.pop(){
+                    s.push(bx);
+                    s.push(Value::Int8(v));
+                    Ok(RetCode::Normal)
+                }else{
+                    Err(pop_error(op_name, "List"))
+                }
+            }else{
+                Err(bad_box_error(op_name, bx, NULL, false))
+            }
+        },
+        Some(v) => {
+            Err(format!("Operator ({}) error! Top of stack needs \
+                to be of type ListBox! Attempted value: {}", op_name, v))
+        },
+        None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
+    }
+}
+
 
 //Pops from the end of a list/string and pushes the popped thing to the stack.
 pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
@@ -1157,7 +1186,7 @@ pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
             if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(lsbx){
                 match ls.pop(){
                     Some(v) => Ok((lsbx, v)),
-                    None => Err(pop_error(op_name, "List", "pop")),
+                    None => Err(pop_error(op_name, "List")),
                 }
             }else{
                 Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1168,7 +1197,7 @@ pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
             if let Some(HeapValue::String(st)) = h.get_heap_ref_mut(sbx){
                 match st.pop(){
                     Some(v) => Ok((sbx, Value::Char(v))),
-                    None => Err(pop_error(op_name, "String", "pop")),
+                    None => Err(pop_error(op_name, "String")),
                 }
             }else{
                 Err(bad_box_error(op_name, sbx, NULL, false))
@@ -1242,7 +1271,7 @@ pub fn list_front_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
                 if ls.len() > 0{
                     Ok((Value::ListBox(bn), ls.remove(0)))
                 }else{
-                    Err(pop_error(op_name, "List", "front pop"))
+                    Err(pop_error(op_name, "List"))
                 }
             }else{
                 Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1254,7 +1283,7 @@ pub fn list_front_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
                 if st.len() > 0{
                     Ok((Value::StringBox(bn), Value::Char(st.remove(0))))
                 }else{
-                    Err(pop_error(op_name, "String", "front pop"))
+                    Err(pop_error(op_name, "String"))
                 }
             }else{
                 Err(bad_box_error(op_name, sbx, NULL, false))

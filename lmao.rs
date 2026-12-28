@@ -128,7 +128,7 @@ Result<RetCode, String>
         (Pop, list_pop), 
 
         //MAP TO ACTUAL FUNCTIONS LATER!
-        (I8Pop, list_pop), 
+        (I8Pop, pop_i8), 
         (I16Pop, list_pop), 
         (I32Pop, list_pop), 
         (I64Pop, list_pop), 
