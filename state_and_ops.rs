@@ -1151,7 +1151,7 @@ fn pop_error(op_name: &str, collection_type: &str) -> String{
     )
 }
 
-macro_rules! numerical_pop_def {
+macro_rules! non_char_pop_def{
     ($fn_name:ident, $op_name:literal, $type:ident) => {
         pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
             let op_name = $op_name; 
@@ -1180,7 +1180,7 @@ macro_rules! numerical_pop_def {
     }; 
 }
 
-numerical_pop_def!{
+non_char_pop_def!{
     pop_i8, "i8Pop", Int8
 }
 
