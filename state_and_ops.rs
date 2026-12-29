@@ -1152,36 +1152,58 @@ fn pop_error(op_name: &str, collection_type: &str) -> String{
 }
 
 macro_rules! non_char_pop_def{
-    ($fn_name:ident, $op_name:literal, $type:ident) => {
-        pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
-            let op_name = $op_name; 
-            match s.pop(){
-                Some(Value::ListBox(bn)) => {
-                    let bx = Value::ListBox(bn);
-                    if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
-                        if let Some(Value::$type(v)) = ls.pop(){
-                            s.push(bx);
-                            s.push(Value::$type(v));
-                            Ok(RetCode::Normal)
+    ($($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
+        $(
+            pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+                let op_name = $op_name; 
+                match s.pop(){
+                    Some(Value::ListBox(bn)) => {
+                        let bx = Value::ListBox(bn);
+                        if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
+                            if let Some(Value::$type(v)) = ls.pop(){
+                                s.push(bx);
+                                s.push(Value::$type(v));
+                                Ok(RetCode::Normal)
+                            }else{
+                                Err(pop_error(op_name, "List"))
+                            }
                         }else{
-                            Err(pop_error(op_name, "List"))
+                            Err(bad_box_error(op_name, bx, NULL, false))
                         }
-                    }else{
-                        Err(bad_box_error(op_name, bx, NULL, false))
-                    }
-                },
-                Some(v) => {
-                    Err(format!("Operator ({}) error! Top of stack needs \
-                        to be of type ListBox! Attempted value: {}", op_name, v))
-                },
-                None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
+                    },
+                    Some(v) => {
+                        Err(format!("Operator ({}) error! Top of stack needs \
+                            to be of type ListBox! Attempted value: {}", op_name, v))
+                    },
+                    None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
+                }
             }
-        }
+        )+
     }; 
 }
 
+//Expands out into typed pops for all but char popping.
+//Chars can be popped from Strings too.
 non_char_pop_def!{
-    pop_i8, "i8Pop", Int8
+    pop_i8, "i8Pop", Int8,
+    pop_i16, "i16Pop", Int16,
+    pop_i32, "i32Pop", Int32,
+    pop_i64, "i64Pop", Int64,
+    pop_isize, "isizePop", IntSize,
+    
+    pop_u8, "u8Pop", UInt8,
+    pop_u16, "u16Pop", UInt16,
+    pop_u32, "u32Pop", UInt32,
+    pop_u64, "u64Pop", UInt64,
+    pop_usuze, "usizePop", UIntSize,
+
+    pop_f32, "f32Pop", Float32,
+    pop_f64, "f64Pop", Float64,
+
+    pop_bool, "booleanPop", Boolean,
+    pop_str, "StringPop", StringBox,
+    pop_obj, "ObjectPop", ObjectBox,
+    pop_misc, "MiscBoxPop", MiscBox,
 }
 
 //Pops from the end of a list/string and pushes the popped thing to the stack.
