@@ -124,9 +124,6 @@ Result<RetCode, String>
 
         (Push, list_push), 
 
-        //DESTROY LATER
-        (Pop, list_pop), 
-
         //MAP TO ACTUAL FUNCTIONS LATER!
         (I8Pop, pop_i8), 
         (I16Pop, pop_i16), 
@@ -148,7 +145,6 @@ Result<RetCode, String>
 
         (NullBoxPop, pop_null),
         (CharPop, pop_char),
-
 
         (Fpush, list_front_push), 
 

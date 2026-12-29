@@ -878,7 +878,6 @@ pub enum HeapOperator{
     Push, 
 
     //Type-checked pops.
-    Pop, // <-- DESTROY LATER!
     I8Pop, I16Pop, I32Pop, I64Pop, IsizePop,
     U8Pop, U16Pop, U32Pop, U64Pop, UsizePop,
     F32Pop, F64Pop,
@@ -919,9 +918,6 @@ macro_rules! match_call{
             ("stringCompare", StringCompare), ("++", Concat),
 
             ("push", Push), ("p", Push), 
-
-            //GET RID OF LATER!
-            ("pop", Pop), ("po", Pop),
 
             ("i8Pop", I8Pop), 
             ("i16Pop", I16Pop), 

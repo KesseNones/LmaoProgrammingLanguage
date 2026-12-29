@@ -1303,51 +1303,6 @@ pub fn pop_char(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
     }
 }
 
-//Pops from the end of a list/string and pushes the popped thing to the stack.
-pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
-    let op_name = "pop/po";
-    let res: Result<(Value, Value), String> = match s.pop(){
-        Some(Value::ListBox(bn)) => {
-            let lsbx = Value::ListBox(bn);
-            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(lsbx){
-                match ls.pop(){
-                    Some(v) => Ok((lsbx, v)),
-                    None => Err(pop_error(op_name, "List", None)),
-                }
-            }else{
-                Err(bad_box_error(op_name, lsbx, NULL, false))
-            }
-        },
-        Some(Value::StringBox(bn)) => {
-            let sbx = Value::StringBox(bn);
-            if let Some(HeapValue::String(st)) = h.get_heap_ref_mut(sbx){
-                match st.pop(){
-                    Some(v) => Ok((sbx, Value::Char(v))),
-                    None => Err(pop_error(op_name, "String", None)),
-                }
-            }else{
-                Err(bad_box_error(op_name, sbx, NULL, false))
-            }
-        },
-        Some(v) => {
-            Err(format!("Operator (pop/po) error! Top of stack needs \
-                to be of type StringBox or ListBox! Attempted value: {}", v))
-        },
-        None => {
-            Err(needs_n_args_only_n_provided(op_name, "One", "none"))
-        },
-    };  
-
-    match res{
-        Ok((v1, v2)) => {
-            s.push(v1);
-            s.push(v2);
-            Ok(RetCode::Normal)
-        },
-        Err(e) => Err(e),
-    }
-}
-
 //Pushes a value to the front of a list or a character to the front of a string.
 pub fn list_front_push(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
     let op_name = "fpush/fp";
