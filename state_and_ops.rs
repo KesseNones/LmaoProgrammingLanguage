@@ -1195,7 +1195,7 @@ non_char_pop_def!{
     pop_u16, "u16Pop", UInt16,
     pop_u32, "u32Pop", UInt32,
     pop_u64, "u64Pop", UInt64,
-    pop_usuze, "usizePop", UIntSize,
+    pop_usize, "usizePop", UIntSize,
 
     pop_f32, "f32Pop", Float32,
     pop_f64, "f64Pop", Float64,
@@ -1204,6 +1204,7 @@ non_char_pop_def!{
     pop_str, "StringPop", StringBox,
     pop_obj, "ObjectPop", ObjectBox,
     pop_misc, "MiscBoxPop", MiscBox,
+    pop_ls, "ListPop", ListBox
 }
 
 //Pops from the end of a list/string and pushes the popped thing to the stack.

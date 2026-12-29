@@ -938,6 +938,7 @@ macro_rules! match_call{
             ("charPop", CharPop),
             ("booleanPop", BooleanPop),
             ("StringPop", StringBoxPop),
+            ("ListPop", ListBoxPop),
             ("ObjectPop", ObjectBoxPop),
             ("MiscBoxPop", MiscBoxPop),
             ("NullBoxPop", NullBoxPop),
