@@ -2303,6 +2303,9 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
         ho!(U32Pop) => pop_check(op, st, vsv!(U32)),
         ho!(U64Pop) => pop_check(op, st, vsv!(U64)),
         ho!(UsizePop) => pop_check(op, st, vsv!(USz)),
+
+        ho!(F32Pop) => pop_check(op, st, vsv!(F32)),
+        ho!(F64Pop) => pop_check(op, st, vsv!(F64)),
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
