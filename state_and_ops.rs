@@ -1144,11 +1144,18 @@ pub fn list_push(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
 
 //Makes error for empty list or list 
 //with last value not matching desired pop type.
-fn pop_error(op_name: &str, collection_type: &str) -> String{
-    format!("Operator ({}) error! {} needs length greater \
-        than 0 and acquired value must match type requested by {}!", 
-        op_name, collection_type, op_name
-    )
+fn pop_error(op_name: &str, collection_type: &str, v: Option<Value>) -> String{
+    match v{
+        Some(val) => {
+            format!("Operator ({}) error! Value popped from List needs to match type requested by {}. Got: {}", op_name, op_name, val)
+        },
+        None => {
+            format!("Operator ({}) error! {} needs length greater than 0!", 
+                op_name, collection_type 
+            )
+        },
+    }
+
 }
 
 fn invalid_types_for_pop_err(op_name: &str, needed_types: &str, v: Value) -> String{
@@ -1165,12 +1172,18 @@ macro_rules! non_char_pop_def{
                     Some(Value::ListBox(bn)) => {
                         let bx = Value::ListBox(bn);
                         if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
-                            if let Some(Value::$type(v)) = ls.pop(){
-                                s.push(bx);
-                                s.push(Value::$type(v));
-                                Ok(RetCode::Normal)
-                            }else{
-                                Err(pop_error(op_name, "List"))
+                            match ls.pop(){
+                                Some(Value::$type(v)) => {
+                                    s.push(bx);
+                                    s.push(Value::$type(v));
+                                    Ok(RetCode::Normal)
+                                },
+                                Some(v) => {
+                                    Err(pop_error(op_name, "List", Some(v)))
+                                },
+                                None => {
+                                    Err(pop_error(op_name, "List", None))
+                                },
                             }
                         }else{
                             Err(bad_box_error(op_name, bx, NULL, false))
@@ -1220,7 +1233,7 @@ pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
             if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(lsbx){
                 match ls.pop(){
                     Some(v) => Ok((lsbx, v)),
-                    None => Err(pop_error(op_name, "List")),
+                    None => Err(pop_error(op_name, "List", None)),
                 }
             }else{
                 Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1231,7 +1244,7 @@ pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
             if let Some(HeapValue::String(st)) = h.get_heap_ref_mut(sbx){
                 match st.pop(){
                     Some(v) => Ok((sbx, Value::Char(v))),
-                    None => Err(pop_error(op_name, "String")),
+                    None => Err(pop_error(op_name, "String", None)),
                 }
             }else{
                 Err(bad_box_error(op_name, sbx, NULL, false))
@@ -1305,7 +1318,7 @@ pub fn list_front_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
                 if ls.len() > 0{
                     Ok((Value::ListBox(bn), ls.remove(0)))
                 }else{
-                    Err(pop_error(op_name, "List"))
+                    Err(pop_error(op_name, "List", None))
                 }
             }else{
                 Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1317,7 +1330,7 @@ pub fn list_front_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
                 if st.len() > 0{
                     Ok((Value::StringBox(bn), Value::Char(st.remove(0))))
                 }else{
-                    Err(pop_error(op_name, "String"))
+                    Err(pop_error(op_name, "String", None))
                 }
             }else{
                 Err(bad_box_error(op_name, sbx, NULL, false))
