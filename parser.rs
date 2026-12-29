@@ -2281,6 +2281,13 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
                 |s, _, b| s.push(b)
             )
         },
+        ho!(I8Pop) => {
+            unary_hop_check(
+                op, st,
+                |v| v == vsv!(LBx),
+                |s, _| s.push(vsv!(I8))
+            )
+        }
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
