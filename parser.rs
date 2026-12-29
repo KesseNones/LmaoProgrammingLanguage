@@ -2245,6 +2245,17 @@ pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack)
     }
 }
 
+fn pop_check(
+op: HeapOperator, st: &mut VirtualStack, pval: VirtualStackValue
+) -> Option<String>
+{
+    unary_hop_check(
+        op, st,
+        |v| v == vsv!(LBx),
+        |s, _| s.push(pval)
+    )
+}
+
 //Heap Check. Will implement later.
 pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack) 
 -> Option<String>
@@ -2281,13 +2292,7 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
                 |s, _, b| s.push(b)
             )
         },
-        ho!(I8Pop) => {
-            unary_hop_check(
-                op, st,
-                |v| v == vsv!(LBx),
-                |s, _| s.push(vsv!(I8))
-            )
-        }
+        ho!(I8Pop) => pop_check(op, st, vsv!(I8)),
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
