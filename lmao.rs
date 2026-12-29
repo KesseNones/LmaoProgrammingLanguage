@@ -146,7 +146,7 @@ Result<RetCode, String>
         (ObjectBoxPop, pop_obj),
         (MiscBoxPop, pop_misc),
 
-        (NullBoxPop, list_pop),
+        (NullBoxPop, pop_null),
         (CharPop, list_pop),
 
 
