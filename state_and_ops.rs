@@ -1255,6 +1255,54 @@ pub fn pop_null(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
     }
 }
 
+//Pops a char from a list or string, throwing errors if not.
+pub fn pop_char(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+    let op_name = "charPop"; 
+    match s.pop(){
+        Some(Value::ListBox(bn)) => {
+            let bx = Value::ListBox(bn);
+            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
+                match ls.pop(){
+                    Some(Value::Char(c)) => {
+                        s.push(bx);
+                        s.push(Value::Char(c));
+                        Ok(RetCode::Normal)
+                    },
+                    Some(v) => {
+                        Err(pop_error(op_name, "List", Some(v)))
+                    },
+                    None => {
+                        Err(pop_error(op_name, "List", None))
+                    },
+                }
+            }else{
+                Err(bad_box_error(op_name, bx, NULL, false))
+            }
+        },
+        Some(Value::StringBox(bn)) => {
+            let bx = Value::StringBox(bn);
+            if let Some(HeapValue::String(stri)) = h.get_heap_ref_mut(bx){
+                match stri.pop(){
+                    Some(c) => {
+                        s.push(bx);
+                        s.push(Value::Char(c));
+                        Ok(RetCode::Normal)
+                    },
+                    None => {
+                        Err(pop_error(op_name, "String", None))
+                    },
+                }
+            }else{
+                Err(bad_box_error(op_name, bx, NULL, false))
+            }
+        },
+        Some(v) => {
+            Err(invalid_types_for_pop_err(op_name, "ListBox/StringBox", v))
+        },
+        None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
+    }
+}
+
 //Pops from the end of a list/string and pushes the popped thing to the stack.
 pub fn list_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
     let op_name = "pop/po";
