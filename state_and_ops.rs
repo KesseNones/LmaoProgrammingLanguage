@@ -1151,6 +1151,11 @@ fn pop_error(op_name: &str, collection_type: &str) -> String{
     )
 }
 
+fn invalid_types_for_pop_err(op_name: &str, needed_types: &str, v: Value) -> String{
+    format!("Operator ({}) error! Top of stack needs \
+        to be of type {}! Attempted value: {}", op_name, needed_types, v)
+}
+
 macro_rules! non_char_pop_def{
     ($($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
         $(
@@ -1172,8 +1177,7 @@ macro_rules! non_char_pop_def{
                         }
                     },
                     Some(v) => {
-                        Err(format!("Operator ({}) error! Top of stack needs \
-                            to be of type ListBox! Attempted value: {}", op_name, v))
+                        Err(invalid_types_for_pop_err(op_name, "ListBox", v))
                     },
                     None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
                 }
