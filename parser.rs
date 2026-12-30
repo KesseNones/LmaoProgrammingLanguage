@@ -2321,6 +2321,17 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
                 |s, _| s.push(vsv!(Chr))
             )
         },
+        ho!(Fpush) => {
+            binary_hop_check(
+                op, st, 
+                |a, b| {
+                    (b == vsv!(LBx)) ||
+                    (b == vsv!(SBx) && a == vsv!(Chr))
+                },
+                |s, _, b| s.push(b)
+            )
+        },
+
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
