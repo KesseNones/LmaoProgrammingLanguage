@@ -147,7 +147,6 @@ Result<RetCode, String>
 
         (Fpush, list_front_push), 
 
-        (Fpop, list_front_pop), //DESTROY LATER
         (I8Fpop, fpop_i8), 
         (I16Fpop, fpop_i16), 
         (I32Fpop, fpop_i32), 

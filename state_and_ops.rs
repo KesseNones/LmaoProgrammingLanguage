@@ -1398,53 +1398,6 @@ pub fn list_front_push(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
     }
 }
 
-//Pops from the front of a list/string and pushes the popped thing to the stack.
-pub fn list_front_pop(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
-    let op_name = "fpop/fpo";
-    let res: Result<(Value, Value), String> = match s.pop(){
-        Some(Value::ListBox(bn)) => {
-            let lsbx = Value::ListBox(bn);
-            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(lsbx){
-                if ls.len() > 0{
-                    Ok((Value::ListBox(bn), ls.remove(0)))
-                }else{
-                    Err(pop_error(op_name, "List", None))
-                }
-            }else{
-                Err(bad_box_error(op_name, lsbx, NULL, false))
-            }
-        },
-        Some(Value::StringBox(bn)) => {
-            let sbx = Value::StringBox(bn);
-            if let Some(HeapValue::String(st)) = h.get_heap_ref_mut(sbx){
-                if st.len() > 0{
-                    Ok((Value::StringBox(bn), Value::Char(st.remove(0))))
-                }else{
-                    Err(pop_error(op_name, "String", None))
-                }
-            }else{
-                Err(bad_box_error(op_name, sbx, NULL, false))
-            }
-        },
-        Some(v) => {
-            Err(format!("Operator (fpop/fpo) error! Top of stack needs \
-                to be of type StringBox or ListBox! Attempted value: {}", v))
-        },
-        None => {
-            Err(needs_n_args_only_n_provided(op_name, "One", "none"))
-        },
-    };  
-
-    match res{
-        Ok((v1, v2)) => {
-            s.push(v1);
-            s.push(v2);
-            Ok(RetCode::Normal)
-        },
-        Err(e) => Err(e),
-    }
-}
-
 fn out_of_range_error(v: Value, i: usize, size: usize) -> String{
     format!("Indexing error! Index {} is out \
 of range for {} of size {}!", i, v, size)

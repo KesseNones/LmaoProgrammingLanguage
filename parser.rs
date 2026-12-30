@@ -887,7 +887,6 @@ pub enum HeapOperator{
 
     Fpush, 
 
-    Fpop, //<- KILL LATER
     //Type-checked front pops.
     I8Fpop, I16Fpop, I32Fpop, I64Fpop, IsizeFpop,
     U8Fpop, U16Fpop, U32Fpop, U64Fpop, UsizeFpop,
@@ -895,7 +894,6 @@ pub enum HeapOperator{
     CharFpop, BooleanFpop, 
     StringBoxFpop, ListBoxFpop, ObjectBoxFpop,
     MiscBoxFpop, NullBoxFpop,
-
 
     Index, 
     Length,
@@ -951,7 +949,6 @@ macro_rules! match_call{
             
             ("fpush", Fpush), ("fp", Fpush), 
 
-            ("fpop", Fpop), ("fpo", Fpop), //<- DESTROY LATER
             ("i8Fpop", I8Fpop), 
             ("i16Fpop", I16Fpop), 
             ("i32Fpop", I32Fpop), 
