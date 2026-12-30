@@ -2360,6 +2360,35 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
                 |s, _, b| s.push(b)
             )
         },
+        ho!(I8Fpop) => pop_check(op, st, vsv!(I8)),
+        ho!(I16Fpop) => pop_check(op, st, vsv!(I16)),
+        ho!(I32Fpop) => pop_check(op, st, vsv!(I32)),
+        ho!(I64Fpop) => pop_check(op, st, vsv!(I64)),
+        ho!(IsizeFpop) => pop_check(op, st, vsv!(ISz)),
+
+        ho!(U8Fpop) => pop_check(op, st, vsv!(U8)),
+        ho!(U16Fpop) => pop_check(op, st, vsv!(U16)),
+        ho!(U32Fpop) => pop_check(op, st, vsv!(U32)),
+        ho!(U64Fpop) => pop_check(op, st, vsv!(U64)),
+        ho!(UsizeFpop) => pop_check(op, st, vsv!(USz)),
+
+        ho!(F32Fpop) => pop_check(op, st, vsv!(F32)),
+        ho!(F64Fpop) => pop_check(op, st, vsv!(F64)),
+
+        ho!(BooleanFpop) => pop_check(op, st, vsv!(Bool)),
+        ho!(StringBoxFpop) => pop_check(op, st, vsv!(SBx)),
+        ho!(ListBoxFpop) => pop_check(op, st, vsv!(LBx)),
+        ho!(ObjectBoxFpop) => pop_check(op, st, vsv!(OBx)),
+        ho!(MiscBoxFpop) => pop_check(op, st, vsv!(MBx)),
+        ho!(NullBoxFpop) => pop_check(op, st, vsv!(NBx)),
+        //Doesn't follow pop check since a char can be popped from a String too.
+        ho!(CharFpop) => {
+            unary_hop_check(
+                op, st,
+                |v| v == vsv!(LBx) || v == vsv!(SBx),
+                |s, _| s.push(vsv!(Chr))
+            )
+        },
 
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
