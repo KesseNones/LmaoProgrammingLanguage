@@ -1176,8 +1176,22 @@ fn popper(ls: Option<&mut Vec<Value>>, st: Option<&mut String>) -> Option<Value>
     None
 }
 
+//Pops from a list or a string depending on inputs.
+fn front_popper(ls: Option<&mut Vec<Value>>, st: Option<&mut String>) -> Option<Value>{
+    if let Some(list) = ls && list.len() > 0{
+        return Some(list.remove(0));
+    }
+        
+    if let Some(stri) = st && stri.len() > 0{
+        return Some(Value::Char(stri.remove(0))); 
+    }
+
+    None
+}
+
 macro_rules! pop_def{
     ($action:ident, $null_op_name:literal, $char_op_name:literal, 
+     $null_pop_name:ident, $char_pop_name:ident,
      $($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
         $(
             pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
@@ -1212,7 +1226,7 @@ macro_rules! pop_def{
         )+
 
         //Pops a null box from a list, throwing errors if not.
-        pub fn pop_null(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+        pub fn $null_pop_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
             let op_name = $null_op_name; 
             match s.pop(){
                 Some(Value::ListBox(bn)) => {
@@ -1243,7 +1257,7 @@ macro_rules! pop_def{
         }
 
         //Pops a char from a list or string, throwing errors if not.
-        pub fn pop_char(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+        pub fn $char_pop_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
             let op_name = $char_op_name; 
             match s.pop(){
                 Some(Value::ListBox(bn)) => {
@@ -1292,10 +1306,10 @@ macro_rules! pop_def{
     }; 
 }
 
-//Expands out into typed pops for all but char popping.
-//Chars can be popped from Strings too.
+//Expands to all the functions needed for typed pops.
 pop_def!{
     popper, "NullBoxPop", "charPop",
+    pop_null, pop_char,
     pop_i8, "i8Pop", Int8,
     pop_i16, "i16Pop", Int16,
     pop_i32, "i32Pop", Int32,
@@ -1316,6 +1330,32 @@ pop_def!{
     pop_obj, "ObjectPop", ObjectBox,
     pop_misc, "MiscBoxPop", MiscBox,
     pop_ls, "ListPop", ListBox
+}
+
+//Expands to all the functions needed for typed front-pops.
+pop_def!{
+    front_popper, "NullBoxFpop", "charFpop",
+    fpop_null, fpop_char,
+    fpop_i8, "i8Fpop", Int8,
+    fpop_i16, "i16Fpop", Int16,
+    fpop_i32, "i32Fpop", Int32,
+    fpop_i64, "i64Fpop", Int64,
+    fpop_isize, "isizeFpop", IntSize,
+    
+    fpop_u8, "u8Fpop", UInt8,
+    fpop_u16, "u16Fpop", UInt16,
+    fpop_u32, "u32Fpop", UInt32,
+    fpop_u64, "u64Fpop", UInt64,
+    fpop_usize, "usizeFpop", UIntSize,
+
+    fpop_f32, "f32Fpop", Float32,
+    fpop_f64, "f64Fpop", Float64,
+
+    fpop_bool, "booleanFpop", Boolean,
+    fpop_str, "StringFpop", StringBox,
+    fpop_obj, "ObjectFpop", ObjectBox,
+    fpop_misc, "MiscBoxFpop", MiscBox,
+    fpop_ls, "ListFpop", ListBox
 }
 
 
