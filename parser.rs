@@ -2308,6 +2308,11 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
         ho!(F64Pop) => pop_check(op, st, vsv!(F64)),
 
         ho!(BooleanPop) => pop_check(op, st, vsv!(Bool)),
+        ho!(StringBoxPop) => pop_check(op, st, vsv!(SBx)),
+        ho!(ListBoxPop) => pop_check(op, st, vsv!(LBx)),
+        ho!(ObjectBoxPop) => pop_check(op, st, vsv!(OBx)),
+        ho!(MiscBoxPop) => pop_check(op, st, vsv!(MBx)),
+        ho!(NullBoxPop) => pop_check(op, st, vsv!(NBx)),
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
