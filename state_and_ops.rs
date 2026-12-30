@@ -1163,8 +1163,22 @@ fn invalid_types_for_pop_err(op_name: &str, needed_types: &str, v: Value) -> Str
         to be of type {}! Attempted value: {}", op_name, needed_types, v)
 }
 
-macro_rules! non_char_pop_def{
-    ($($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
+//Pops from a list or a string depending on inputs.
+fn popper(ls: Option<&mut Vec<Value>>, st: Option<&mut String>) -> Option<Value>{
+    if let Some(list) = ls{
+        return list.pop();
+    }
+        
+    if let Some(stri) = st && let Some(c) = stri.pop(){
+        return Some(Value::Char(c)); 
+    }
+
+    None
+}
+
+macro_rules! pop_def{
+    ($action:ident, $null_op_name:literal, $char_op_name:literal, 
+     $($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
         $(
             pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
                 let op_name = $op_name; 
@@ -1172,7 +1186,7 @@ macro_rules! non_char_pop_def{
                     Some(Value::ListBox(bn)) => {
                         let bx = Value::ListBox(bn);
                         if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
-                            match ls.pop(){
+                            match $action(Some(ls), None){
                                 Some(Value::$type(v)) => {
                                     s.push(bx);
                                     s.push(Value::$type(v));
@@ -1196,12 +1210,92 @@ macro_rules! non_char_pop_def{
                 }
             }
         )+
+
+        //Pops a null box from a list, throwing errors if not.
+        pub fn pop_null(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+            let op_name = $null_op_name; 
+            match s.pop(){
+                Some(Value::ListBox(bn)) => {
+                    let bx = Value::ListBox(bn);
+                    if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
+                        match $action(Some(ls), None){
+                            Some(Value::NULLBox) => {
+                                s.push(bx);
+                                s.push(Value::NULLBox);
+                                Ok(RetCode::Normal)
+                            },
+                            Some(v) => {
+                                Err(pop_error(op_name, "List", Some(v)))
+                            },
+                            None => {
+                                Err(pop_error(op_name, "List", None))
+                            },
+                        }
+                    }else{
+                        Err(bad_box_error(op_name, bx, NULL, false))
+                    }
+                },
+                Some(v) => {
+                    Err(invalid_types_for_pop_err(op_name, "ListBox", v))
+                },
+                None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
+            }
+        }
+
+        //Pops a char from a list or string, throwing errors if not.
+        pub fn pop_char(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+            let op_name = $char_op_name; 
+            match s.pop(){
+                Some(Value::ListBox(bn)) => {
+                    let bx = Value::ListBox(bn);
+                    if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
+                        match $action(Some(ls), None){
+                            Some(Value::Char(c)) => {
+                                s.push(bx);
+                                s.push(Value::Char(c));
+                                Ok(RetCode::Normal)
+                            },
+                            Some(v) => {
+                                Err(pop_error(op_name, "List", Some(v)))
+                            },
+                            None => {
+                                Err(pop_error(op_name, "List", None))
+                            },
+                        }
+                    }else{
+                        Err(bad_box_error(op_name, bx, NULL, false))
+                    }
+                },
+                Some(Value::StringBox(bn)) => {
+                    let bx = Value::StringBox(bn);
+                    if let Some(HeapValue::String(stri)) = h.get_heap_ref_mut(bx){
+                        match $action(None, Some(stri)){
+                            Some(c) => {
+                                s.push(bx);
+                                s.push(c);
+                                Ok(RetCode::Normal)
+                            },
+                            None => {
+                                Err(pop_error(op_name, "String", None))
+                            },
+                        }
+                    }else{
+                        Err(bad_box_error(op_name, bx, NULL, false))
+                    }
+                },
+                Some(v) => {
+                    Err(invalid_types_for_pop_err(op_name, "ListBox/StringBox", v))
+                },
+                None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
+            }
+        }
     }; 
 }
 
 //Expands out into typed pops for all but char popping.
 //Chars can be popped from Strings too.
-non_char_pop_def!{
+pop_def!{
+    popper, "NullBoxPop", "charPop",
     pop_i8, "i8Pop", Int8,
     pop_i16, "i16Pop", Int16,
     pop_i32, "i32Pop", Int32,
@@ -1224,84 +1318,6 @@ non_char_pop_def!{
     pop_ls, "ListPop", ListBox
 }
 
-//Pops a null box from a list, throwing errors if not.
-pub fn pop_null(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
-    let op_name = "NullBoxPop"; 
-    match s.pop(){
-        Some(Value::ListBox(bn)) => {
-            let bx = Value::ListBox(bn);
-            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
-                match ls.pop(){
-                    Some(Value::NULLBox) => {
-                        s.push(bx);
-                        s.push(Value::NULLBox);
-                        Ok(RetCode::Normal)
-                    },
-                    Some(v) => {
-                        Err(pop_error(op_name, "List", Some(v)))
-                    },
-                    None => {
-                        Err(pop_error(op_name, "List", None))
-                    },
-                }
-            }else{
-                Err(bad_box_error(op_name, bx, NULL, false))
-            }
-        },
-        Some(v) => {
-            Err(invalid_types_for_pop_err(op_name, "ListBox", v))
-        },
-        None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
-    }
-}
-
-//Pops a char from a list or string, throwing errors if not.
-pub fn pop_char(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
-    let op_name = "charPop"; 
-    match s.pop(){
-        Some(Value::ListBox(bn)) => {
-            let bx = Value::ListBox(bn);
-            if let Some(HeapValue::List(ls)) = h.get_heap_ref_mut(bx){
-                match ls.pop(){
-                    Some(Value::Char(c)) => {
-                        s.push(bx);
-                        s.push(Value::Char(c));
-                        Ok(RetCode::Normal)
-                    },
-                    Some(v) => {
-                        Err(pop_error(op_name, "List", Some(v)))
-                    },
-                    None => {
-                        Err(pop_error(op_name, "List", None))
-                    },
-                }
-            }else{
-                Err(bad_box_error(op_name, bx, NULL, false))
-            }
-        },
-        Some(Value::StringBox(bn)) => {
-            let bx = Value::StringBox(bn);
-            if let Some(HeapValue::String(stri)) = h.get_heap_ref_mut(bx){
-                match stri.pop(){
-                    Some(c) => {
-                        s.push(bx);
-                        s.push(Value::Char(c));
-                        Ok(RetCode::Normal)
-                    },
-                    None => {
-                        Err(pop_error(op_name, "String", None))
-                    },
-                }
-            }else{
-                Err(bad_box_error(op_name, bx, NULL, false))
-            }
-        },
-        Some(v) => {
-            Err(invalid_types_for_pop_err(op_name, "ListBox/StringBox", v))
-        },
-        None => Err(needs_n_args_only_n_provided(op_name, "One", "none"))
-    }
-}
 
 //Pushes a value to the front of a list or a character to the front of a string.
 pub fn list_front_push(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
