@@ -2313,6 +2313,14 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
         ho!(ObjectBoxPop) => pop_check(op, st, vsv!(OBx)),
         ho!(MiscBoxPop) => pop_check(op, st, vsv!(MBx)),
         ho!(NullBoxPop) => pop_check(op, st, vsv!(NBx)),
+        //Doesn't follow pop check since a char can be popped from a String too.
+        ho!(CharPop) => {
+            unary_hop_check(
+                op, st,
+                |v| v == vsv!(LBx) || v == vsv!(SBx),
+                |s, _| s.push(vsv!(Chr))
+            )
+        },
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
