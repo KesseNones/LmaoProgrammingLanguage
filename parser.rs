@@ -886,7 +886,17 @@ pub enum HeapOperator{
     MiscBoxPop, NullBoxPop,
 
     Fpush, 
-    Fpop, 
+
+    Fpop, //<- KILL LATER
+    //Type-checked front pops.
+    I8Fpop, I16Fpop, I32Fpop, I64Fpop, IsizeFpop,
+    U8Fpop, U16Fpop, U32Fpop, U64Fpop, UsizeFpop,
+    F32Fpop, F64Fpop,
+    CharFpop, BooleanFpop, 
+    StringBoxFpop, ListBoxFpop, ObjectBoxFpop,
+    MiscBoxFpop, NullBoxFpop,
+
+
     Index, 
     Length,
 
@@ -939,7 +949,29 @@ macro_rules! match_call{
             ("MiscBoxPop", MiscBoxPop),
             ("NullBoxPop", NullBoxPop),
             
-            ("fpush", Fpush), ("fp", Fpush), ("fpop", Fpop), ("fpo", Fpop), 
+            ("fpush", Fpush), ("fp", Fpush), 
+
+            ("fpop", Fpop), ("fpo", Fpop), //<- DESTROY LATER
+            ("i8Fpop", I8Fpop), 
+            ("i16Fpop", I16Fpop), 
+            ("i32Fpop", I32Fpop), 
+            ("i64Fpop", I64Fpop), 
+            ("iSizeFpop", IsizeFpop), 
+            ("u8Fpop", U8Fpop), 
+            ("u16Fpop", U16Fpop), 
+            ("u32Fpop", U32Fpop), 
+            ("u64Fpop", U64Fpop), 
+            ("uSizeFpop", UsizeFpop), 
+            ("f32Fpop", F32Fpop),
+            ("f64Fpop", F64Fpop),
+            ("charFpop", CharFpop),
+            ("booleanFpop", BooleanFpop),
+            ("StringFpop", StringBoxFpop),
+            ("ListFpop", ListBoxFpop),
+            ("ObjectFpop", ObjectBoxFpop),
+            ("MiscBoxFpop", MiscBoxFpop),
+            ("NullBoxFpop", NullBoxFpop),
+            
             ("index", Index), ("length", Length), ("len", Length),
 
             ("isEmpty", IsEmpty), ("clear", Clear), 

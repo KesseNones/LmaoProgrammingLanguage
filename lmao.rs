@@ -124,7 +124,6 @@ Result<RetCode, String>
 
         (Push, list_push), 
 
-        //MAP TO ACTUAL FUNCTIONS LATER!
         (I8Pop, pop_i8), 
         (I16Pop, pop_i16), 
         (I32Pop, pop_i32), 
@@ -148,7 +147,28 @@ Result<RetCode, String>
 
         (Fpush, list_front_push), 
 
-        (Fpop, list_front_pop), (Index, index), (Length, length),
+        (Fpop, list_front_pop), //DESTROY LATER
+        (I8Fpop, pop_i8), 
+        (I16Fpop, pop_i16), 
+        (I32Fpop, pop_i32), 
+        (I64Fpop, pop_i64), 
+        (IsizeFpop, pop_isize), 
+        (U8Fpop, pop_u8), 
+        (U16Fpop, pop_u16), 
+        (U32Fpop, pop_u32), 
+        (U64Fpop, pop_u64), 
+        (UsizeFpop, pop_usize), 
+        (F32Fpop, pop_f32),
+        (F64Fpop, pop_f64),
+        (BooleanFpop, pop_bool),
+        (StringBoxFpop, pop_str),
+        (ListBoxFpop, pop_ls),
+        (ObjectBoxFpop, pop_obj),
+        (MiscBoxFpop, pop_misc),
+        (NullBoxFpop, pop_null),
+        (CharFpop, pop_char),
+
+        (Index, index), (Length, length),
 
         (IsEmpty, is_empty), (Clear, list_clear), 
         (Contains, list_contains), (ChangeItemAt, change_item_at),
