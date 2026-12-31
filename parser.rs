@@ -2428,6 +2428,36 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
             )
         },
 
+        ho!(I8Index) => index_check(op, st, vsv!(I8)),
+        ho!(I16Index) => index_check(op, st, vsv!(I16)),
+        ho!(I32Index) => index_check(op, st, vsv!(I32)),
+        ho!(I64Index) => index_check(op, st, vsv!(I64)),
+        ho!(IsizeIndex) => index_check(op, st, vsv!(ISz)),
+
+        ho!(U8Index) => index_check(op, st, vsv!(U8)),
+        ho!(U16Index) => index_check(op, st, vsv!(U16)),
+        ho!(U32Index) => index_check(op, st, vsv!(U32)),
+        ho!(U64Index) => index_check(op, st, vsv!(U64)),
+        ho!(UsizeIndex) => index_check(op, st, vsv!(USz)),
+
+        ho!(F32Index) => index_check(op, st, vsv!(F32)),
+        ho!(F64Index) => index_check(op, st, vsv!(F64)),
+
+        ho!(BooleanIndex) => index_check(op, st, vsv!(Bool)),
+        ho!(StringBoxIndex) => index_check(op, st, vsv!(SBx)),
+        ho!(ListBoxIndex) => index_check(op, st, vsv!(LBx)),
+        ho!(ObjectBoxIndex) => index_check(op, st, vsv!(OBx)),
+        ho!(MiscBoxIndex) => index_check(op, st, vsv!(MBx)),
+        ho!(NullBoxIndex) => index_check(op, st, vsv!(NBx)),
+        ho!(CharIndex) => {
+            binary_hop_check(
+                op, st, 
+                |top, snd| {(snd == vsv!(LBx) || snd == vsv!(SBx)) 
+                    && (top == vsv!(USz))},
+                |s, _, _| s.push(vsv!(Chr))
+            )
+        },
+
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
     }
