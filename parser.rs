@@ -895,7 +895,14 @@ pub enum HeapOperator{
     StringBoxFpop, ListBoxFpop, ObjectBoxFpop,
     MiscBoxFpop, NullBoxFpop,
 
-    Index, 
+    Index, //<- make this typed and then DESTROY it!
+    I8Index, I16Index, I32Index, I64Index, IsizeIndex,
+    U8Index, U16Index, U32Index, U64Index, UsizeIndex,
+    F32Index, F64Index,
+    CharIndex, BooleanIndex, 
+    StringBoxIndex, ListBoxIndex, ObjectBoxIndex,
+    MiscBoxIndex, NullBoxIndex,
+
     Length,
 
     IsEmpty, Clear, Contains, ChangeItemAt,
@@ -969,7 +976,29 @@ macro_rules! match_call{
             ("MiscBoxFpop", MiscBoxFpop),
             ("NullBoxFpop", NullBoxFpop),
             
-            ("index", Index), ("length", Length), ("len", Length),
+            ("index", Index), 
+            ("i8Index", I8Index), 
+            ("i16Index", I16Index), 
+            ("i32Index", I32Index), 
+            ("i64Index", I64Index), 
+            ("iSizeIndex", IsizeIndex), 
+            ("u8Index", U8Index), 
+            ("u16Index", U16Index), 
+            ("u32Index", U32Index), 
+            ("u64Index", U64Index), 
+            ("uSizeIndex", UsizeIndex), 
+            ("f32Index", F32Index),
+            ("f64Index", F64Index),
+            ("charIndex", CharIndex),
+            ("booleanIndex", BooleanIndex),
+            ("StringIndex", StringBoxIndex),
+            ("ListIndex", ListBoxIndex),
+            ("ObjectIndex", ObjectBoxIndex),
+            ("MiscBoxIndex", MiscBoxIndex),
+            ("NullBoxIndex", NullBoxIndex),
+
+
+            ("length", Length), ("len", Length),
 
             ("isEmpty", IsEmpty), ("clear", Clear), 
             ("contains", Contains), ("changeItemAt", ChangeItemAt),
