@@ -2308,7 +2308,18 @@ op: HeapOperator, st: &mut VirtualStack, pval: VirtualStackValue
     unary_hop_check(
         op, st,
         |v| v == vsv!(LBx),
-        |s, _| s.push(pval)
+        |s, v| {s.push(v); s.push(pval);}
+    )
+}
+
+fn index_check(
+op: HeapOperator, st: &mut VirtualStack, pval: VirtualStackValue
+) -> Option<String>
+{
+    binary_hop_check(
+        op, st,
+        |a, b| b == vsv!(LBx) && a == vsv!(USz),
+        |s, _, _| s.push(pval)
     )
 }
 
@@ -2374,7 +2385,7 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
             unary_hop_check(
                 op, st,
                 |v| v == vsv!(LBx) || v == vsv!(SBx),
-                |s, _| s.push(vsv!(Chr))
+                |s, v| {s.push(v); s.push(vsv!(Chr));}
             )
         },
         ho!(Fpush) => {
@@ -2413,7 +2424,7 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
             unary_hop_check(
                 op, st,
                 |v| v == vsv!(LBx) || v == vsv!(SBx),
-                |s, _| s.push(vsv!(Chr))
+                |s, v| {s.push(v); s.push(vsv!(Chr));}
             )
         },
 
