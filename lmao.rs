@@ -167,7 +167,6 @@ Result<RetCode, String>
         (NullBoxFpop, fpop_null),
         (CharFpop, fpop_char),
 
-        (Index, index), //<- DESTROY LATER
         (I8Index, index_i8), 
         (I16Index, index_i16), 
         (I32Index, index_i32), 

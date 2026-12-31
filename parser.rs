@@ -895,7 +895,6 @@ pub enum HeapOperator{
     StringBoxFpop, ListBoxFpop, ObjectBoxFpop,
     MiscBoxFpop, NullBoxFpop,
 
-    Index, //<- make this typed and then DESTROY it!
     I8Index, I16Index, I32Index, I64Index, IsizeIndex,
     U8Index, U16Index, U32Index, U64Index, UsizeIndex,
     F32Index, F64Index,
@@ -976,7 +975,6 @@ macro_rules! match_call{
             ("MiscBoxFpop", MiscBoxFpop),
             ("NullBoxFpop", NullBoxFpop),
             
-            ("index", Index), 
             ("i8Index", I8Index), 
             ("i16Index", I16Index), 
             ("i32Index", I32Index), 

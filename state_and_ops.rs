@@ -1543,54 +1543,8 @@ index_def!{
     index_ls, "ListIndex", ListBox
 }
 
-
-//Indexes into a list or string, 
-// pushing the indexed item to the stack.
-pub fn index(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
-    let op_name = "index";
-    match s.pop2(){
-        (Some(Value::ListBox(bn)), Some(Value::UIntSize(i))) => {
-            let lsbx = Value::ListBox(bn);
-            if let Some(HeapValue::List(ls)) = h.get_heap_ref(lsbx){
-                match ls.get(i){
-                    Some(el) => {
-                        s.push(*el);
-                        Ok(RetCode::Normal)
-                    },
-                    None => Err(out_of_range_error(lsbx, i, ls.len())),
-                }                
-            }else{
-                Err(bad_box_error(op_name, lsbx, NULL, false))
-            }
-        },
-        (Some(Value::StringBox(bn)), Some(Value::UIntSize(i))) => {
-            let sbx = Value::StringBox(bn);
-            if let Some(HeapValue::String(st)) = h.get_heap_ref(sbx){
-                match st.chars().nth(i){
-                    Some(c) => {
-                        s.push(Value::Char(c));
-                        Ok(RetCode::Normal)
-                    }
-                    None => Err(out_of_range_error(sbx, i, st.chars().count()))
-                }
-            }else{
-                Err(bad_box_error(op_name, sbx, NULL, false))
-            }
-        },
-        (Some(a), Some(b)) => {
-            Err(format!("Operator (index) error! Index operator requires second \
-                to top of stack to be either a ListBox or a StringBox, \
-                and requires the top of the stack to be of type usize! \
-                Attempted values: {} and {}", a, b))
-        },
-        (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
-        (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
-        _ => Err(should_never_get_here_for_func(op_name)),
-    }
-}
-
 //Determines length of string or list and pushes it to stack.
-pub fn length(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
+pub fn length(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
     let op_name = "length/len";
     match s.pop(){
         Some(v) => {
