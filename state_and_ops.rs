@@ -1403,6 +1403,123 @@ fn out_of_range_error(v: Value, i: usize, size: usize) -> String{
 of range for {} of size {}!", i, v, size)
 }
 
+fn invalid_index_types(op_name: &str, snd_type: &str, top: Value, snd: Value) -> String{
+    format!("Operator ({}) error! Index operator requires second \
+        to top of stack to be either a {}, \
+        and requires the top of the stack to be of type usize! \
+        Attempted values: {} and {}", op_name, snd_type, snd, top)
+}
+
+//Makes error for empty list or list 
+//with last value not matching desired pop type.
+fn index_error(op_name: &str, v: Value) -> String{
+    format!("Operator ({}) error! Value indexed from List \
+        needs to match type requested by {}. Got: {}", 
+        op_name, op_name, v)
+}
+
+macro_rules! index_def{
+    ($($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
+        $(
+            pub fn $fn_name(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
+                let op_name = $op_name;
+                match s.pop2(){
+                    (Some(Value::ListBox(bn)), Some(Value::UIntSize(i))) => {
+                        let lsbx = Value::ListBox(bn);
+                        if let Some(HeapValue::List(ls)) = h.get_heap_ref(lsbx){
+                            match ls.get(i){
+                                Some(Value::$type(v)) => {
+                                    s.push(Value::$type(v));
+                                    Ok(RetCode::Normal)
+                                },
+                                Some(v) => {
+                                    Err(index_error(op_name, v))
+                                },
+                                None => Err(out_of_range_error(lsbx, i, ls.len())),
+                            }                
+                        }else{
+                            Err(bad_box_error(op_name, lsbx, NULL, false))
+                        }
+                    },
+                    (Some(a), Some(b)) => Err(invalid_index_types(op_name, "ListBox", a, b)),
+                    (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
+                    (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
+                    _ => Err(should_never_get_here_for_func(op_name)),
+                }
+            }
+        )+
+
+        pub fn index_null(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+            let op_name = "NullBoxIndex"; 
+            match s.pop2(){
+                (Some(Value::ListBox(bn)), Some(Value::UIntSize(i))) => {
+                    let lsbx = Value::ListBox(bn);
+                    if let Some(HeapValue::List(ls)) = h.get_heap_ref(lsbx){
+                        match ls.get(i){
+                            Some(Value::NULLBox) => {
+                                s.push(Value::NULLBox);
+                                Ok(RetCode::Normal)
+                            },
+                            Some(v) => {
+                                Err(index_error(op_name, v))
+                            },
+                            None => Err(out_of_range_error(lsbx, i, ls.len())),
+                        }                
+                    }else{
+                        Err(bad_box_error(op_name, lsbx, NULL, false))
+                    }
+                },
+                (Some(a), Some(b)) => Err(invalid_index_types(op_name, "ListBox", a, b)),
+                (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
+                (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
+                _ => Err(should_never_get_here_for_func(op_name)),
+            }
+        }
+
+        //Pops a char from a list or string, throwing errors if not.
+        pub fn index_char(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+            let op_name = "charIndex"; 
+            match s.pop2(){
+                (Some(Value::ListBox(bn)), Some(Value::UIntSize(i))) => {
+                    let lsbx = Value::ListBox(bn);
+                    if let Some(HeapValue::List(ls)) = h.get_heap_ref(lsbx){
+                        match ls.get(i){
+                            Some(Value::Char(c)) => {
+                                s.push(Value::Char(c));
+                                Ok(RetCode::Normal)
+                            },
+                            Some(v) => {
+                                Err(index_error(op_name, v))
+                            },
+                            None => Err(out_of_range_error(lsbx, i, ls.len())),
+                        }                
+                    }else{
+                        Err(bad_box_error(op_name, lsbx, NULL, false))
+                    }
+                },
+                (Some(Value::StringBox(bn)), Some(Value::UIntSize(i))) => {
+                    let sbx = Value::StringBox(bn);
+                    if let Some(HeapValue::String(st)) = h.get_heap_ref(sbx){
+                        match st.chars().nth(i){
+                            Some(c) => {
+                                s.push(Value::Char(c));
+                                Ok(RetCode::Normal)
+                            }
+                            None => Err(out_of_range_error(sbx, i, st.chars().count()))
+                        }
+                    }else{
+                        Err(bad_box_error(op_name, sbx, NULL, false))
+                    }
+                },
+                (Some(a), Some(b)) => Err(invalid_index_types(op_name, "ListBox/StringBox", a, b)),
+                (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
+                (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
+                _ => Err(should_never_get_here_for_func(op_name)),
+            }
+        }
+    }; 
+}
+
 //Indexes into a list or string, 
 // pushing the indexed item to the stack.
 pub fn index(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
