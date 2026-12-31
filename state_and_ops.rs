@@ -1398,9 +1398,9 @@ pub fn list_front_push(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
     }
 }
 
-fn out_of_range_error(v: Value, i: usize, size: usize) -> String{
-    format!("Indexing error! Index {} is out \
-of range for {} of size {}!", i, v, size)
+fn out_of_range_error(op_name: &str, v: Value, i: usize, size: usize) -> String{
+    format!("Operator ({}) error! Index {} is out \
+of range for {} of size {}!", op_name, i, v, size)
 }
 
 fn invalid_index_types(op_name: &str, snd_type: &str, top: Value, snd: Value) -> String{
@@ -1435,7 +1435,7 @@ macro_rules! index_def{
                                 Some(v) => {
                                     Err(index_error(op_name, *v))
                                 },
-                                None => Err(out_of_range_error(lsbx, i, ls.len())),
+                                None => Err(out_of_range_error(op_name, lsbx, i, ls.len())),
                             }                
                         }else{
                             Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1463,7 +1463,7 @@ macro_rules! index_def{
                             Some(v) => {
                                 Err(index_error(op_name, *v))
                             },
-                            None => Err(out_of_range_error(lsbx, i, ls.len())),
+                            None => Err(out_of_range_error(op_name, lsbx, i, ls.len())),
                         }                
                     }else{
                         Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1491,7 +1491,7 @@ macro_rules! index_def{
                             Some(v) => {
                                 Err(index_error(op_name, *v))
                             },
-                            None => Err(out_of_range_error(lsbx, i, ls.len())),
+                            None => Err(out_of_range_error(op_name, lsbx, i, ls.len())),
                         }                
                     }else{
                         Err(bad_box_error(op_name, lsbx, NULL, false))
@@ -1505,7 +1505,7 @@ macro_rules! index_def{
                                 s.push(Value::Char(c));
                                 Ok(RetCode::Normal)
                             }
-                            None => Err(out_of_range_error(sbx, i, st.chars().count()))
+                            None => Err(out_of_range_error(op_name, sbx, i, st.chars().count()))
                         }
                     }else{
                         Err(bad_box_error(op_name, sbx, NULL, false))
