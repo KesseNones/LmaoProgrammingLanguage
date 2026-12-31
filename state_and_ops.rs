@@ -1429,11 +1429,11 @@ macro_rules! index_def{
                         if let Some(HeapValue::List(ls)) = h.get_heap_ref(lsbx){
                             match ls.get(i){
                                 Some(Value::$type(v)) => {
-                                    s.push(Value::$type(v));
+                                    s.push(Value::$type(*v));
                                     Ok(RetCode::Normal)
                                 },
                                 Some(v) => {
-                                    Err(index_error(op_name, v))
+                                    Err(index_error(op_name, *v))
                                 },
                                 None => Err(out_of_range_error(lsbx, i, ls.len())),
                             }                
@@ -1461,7 +1461,7 @@ macro_rules! index_def{
                                 Ok(RetCode::Normal)
                             },
                             Some(v) => {
-                                Err(index_error(op_name, v))
+                                Err(index_error(op_name, *v))
                             },
                             None => Err(out_of_range_error(lsbx, i, ls.len())),
                         }                
@@ -1485,11 +1485,11 @@ macro_rules! index_def{
                     if let Some(HeapValue::List(ls)) = h.get_heap_ref(lsbx){
                         match ls.get(i){
                             Some(Value::Char(c)) => {
-                                s.push(Value::Char(c));
+                                s.push(Value::Char(*c));
                                 Ok(RetCode::Normal)
                             },
                             Some(v) => {
-                                Err(index_error(op_name, v))
+                                Err(index_error(op_name, *v))
                             },
                             None => Err(out_of_range_error(lsbx, i, ls.len())),
                         }                
@@ -1519,6 +1519,30 @@ macro_rules! index_def{
         }
     }; 
 }
+
+index_def!{
+    index_i8, "i8Index", Int8,
+    index_i16, "i16Index", Int16,
+    index_i32, "i32Index", Int32,
+    index_i64, "i64Index", Int64,
+    index_isize, "isizeIndex", IntSize,
+    
+    index_u8, "u8Index", UInt8,
+    index_u16, "u16Index", UInt16,
+    index_u32, "u32Index", UInt32,
+    index_u64, "u64Index", UInt64,
+    index_usize, "usizeIndex", UIntSize,
+
+    index_f32, "f32Index", Float32,
+    index_f64, "f64Index", Float64,
+
+    index_bool, "booleanIndex", Boolean,
+    index_str, "StringIndex", StringBox,
+    index_obj, "ObjectIndex", ObjectBox,
+    index_misc, "MiscBoxIndex", MiscBox,
+    index_ls, "ListIndex", ListBox
+}
+
 
 //Indexes into a list or string, 
 // pushing the indexed item to the stack.
