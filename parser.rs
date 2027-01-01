@@ -2590,6 +2590,28 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
                 |s, _, _, thr| s.push(thr)
             )
         },
+        ho!(I8ObjGet) => obj_get_check(op, st, vsv!(I8)),
+        ho!(I16ObjGet) => obj_get_check(op, st, vsv!(I16)),
+        ho!(I32ObjGet) => obj_get_check(op, st, vsv!(I32)),
+        ho!(I64ObjGet) => obj_get_check(op, st, vsv!(I64)),
+        ho!(ISizeObjGet) => obj_get_check(op, st, vsv!(ISz)),
+
+        ho!(U8ObjGet) => obj_get_check(op, st, vsv!(U8)),
+        ho!(U16ObjGet) => obj_get_check(op, st, vsv!(U16)),
+        ho!(U32ObjGet) => obj_get_check(op, st, vsv!(U32)),
+        ho!(U64ObjGet) => obj_get_check(op, st, vsv!(U64)),
+        ho!(USizeObjGet) => obj_get_check(op, st, vsv!(USz)),
+
+        ho!(F32ObjGet) => obj_get_check(op, st, vsv!(F32)),
+        ho!(F64ObjGet) => obj_get_check(op, st, vsv!(F64)),
+
+        ho!(BooleanObjGet) => obj_get_check(op, st, vsv!(Bool)),
+        ho!(StringBoxObjGet) => obj_get_check(op, st, vsv!(SBx)),
+        ho!(ListBoxObjGet) => obj_get_check(op, st, vsv!(LBx)),
+        ho!(ObjectBoxObjGet) => obj_get_check(op, st, vsv!(OBx)),
+        ho!(MiscBoxObjGet) => obj_get_check(op, st, vsv!(MBx)),
+        ho!(NullBoxObjGet) => obj_get_check(op, st, vsv!(NBx)),
+        ho!(CharObjGet) => obj_get_check(op, st, vsv!(NBx)),
 
         //SWITCH THIS TO PANIC OF UNKNOWN LATER!
         _ => None
