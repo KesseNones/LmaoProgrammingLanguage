@@ -1909,39 +1909,6 @@ obj_get_def!{
     obj_get_char, "charObjGet", Char 
 }
 
-
-//Given an object and string box, conumes the boxes 
-// and pushes the value at that key if it exists.
-pub fn get_field(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
-    let op_name = "objGetField";
-    match s.pop2(){
-        (Some(Value::ObjectBox(a)), Some(Value::StringBox(b))) => {
-            let bx1 = Value::ObjectBox(a);
-            let bx2 = Value::StringBox(b);
-            match (h.get_heap_ref(bx1), h.get_heap_ref(bx2)){
-                (Some(HeapValue::Object(obj)), Some(HeapValue::String(st))) => {
-                    if let Some(v) = obj.get(st){
-                        s.push(*v);
-                        Ok(RetCode::Normal)
-                    }else{
-                        Err(field_not_in_obj_err(op_name, st, bx1))    
-                    }
-                },
-                (Some(_), None) => Err(bad_box_error(op_name, bx2, NULL, false)),
-                (None, Some(_)) => Err(bad_box_error(op_name, bx1, NULL, false)),
-                (None, None) => Err(bad_box_error(op_name, bx1, bx2, true)),
-                (Some(_), Some(_)) => Err(should_never_get_here_for_func("get_field"))
-            }
-        },
-        (Some(a), Some(b)) => {
-            Err(invalid_types_for_get_or_rem(op_name, a, b))
-        },
-        (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
-        (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
-        _ => Err(should_never_get_here_for_func("get_field")),
-    }
-}
-
 pub fn invalid_mutation_error(op_name: &str, v1: Value, v2: Value) -> String{
     format!("Operator ({}) error! Invalid mutation of {} to {} !", op_name, v1, v2)
 }

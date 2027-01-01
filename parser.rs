@@ -908,7 +908,6 @@ pub enum HeapOperator{
     
     ObjAddField, 
 
-    ObjGetField, //<- REMOVE LATER!
     I8ObjGet, I16ObjGet, I32ObjGet, I64ObjGet, ISizeObjGet, 
     U8ObjGet, U16ObjGet, U32ObjGet, U64ObjGet, USizeObjGet, 
     F32ObjGet, F64ObjGet, 
@@ -1013,7 +1012,6 @@ macro_rules! match_call{
 
             ("objAddField", ObjAddField), 
 
-            ("objGetField", ObjGetField), //<- REMOVE LATER
             ("i8ObjGet", I8ObjGet),
             ("i16ObjGet", I16ObjGet),
             ("i32ObjGet", I32ObjGet),

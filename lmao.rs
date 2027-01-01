@@ -194,7 +194,6 @@ Result<RetCode, String>
 
         (ObjAddField, add_field), 
 
-        (ObjGetField, get_field), //<- REMOVE LATER!
         (I8ObjGet, obj_get_i8),
         (I16ObjGet, obj_get_i16),
         (I32ObjGet, obj_get_i32),
