@@ -2393,6 +2393,17 @@ op: HeapOperator, st: &mut VirtualStack, pval: VirtualStackValue
     )
 }
 
+fn obj_get_check(
+op: HeapOperator, st: &mut VirtualStack, pval: VirtualStackValue
+) -> Option<String>
+{
+    binary_hop_check(
+        op, st,
+        |a, b| b == vsv!(OBx) && a == vsv!(SBx),
+        |s, _, _| s.push(pval)
+    )
+}
+
 //Heap Check. Will implement later.
 pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack) 
 -> Option<String>
