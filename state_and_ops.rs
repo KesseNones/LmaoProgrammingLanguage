@@ -1905,7 +1905,8 @@ obj_get_def!{
     obj_get_str, "StringObjGet", StringBox,
     obj_get_obj, "ObjectObjGet", ObjectBox,
     obj_get_misc, "MiscBoxObjGet", MiscBox,
-    obj_get_ls, "ListObjGet", ListBox
+    obj_get_ls, "ListObjGet", ListBox,
+    obj_get_char, "charObjGet", Char 
 }
 
 
