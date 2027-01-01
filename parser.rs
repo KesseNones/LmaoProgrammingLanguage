@@ -2530,9 +2530,19 @@ pub fn check_heap_op(op: HeapOperator, st: &mut VirtualStack)
         ho!(ChangeItemAt) => {
             ternary_hop_check(
                 op, st, 
-                |top, snd, thr| {
+                |_, snd, thr| {
                     thr == vsv!(LBx) &&
                     snd == vsv!(USz)
+                },
+                |s, _, _, thr| s.push(thr)
+            )
+        },
+        ho!(ObjAddField) => {
+            ternary_hop_check(
+                op, st,
+                |_, snd, thr| {
+                    thr == vsv!(OBx) &&
+                    snd == vsv!(SBx)
                 },
                 |s, _, _, thr| s.push(thr)
             )
