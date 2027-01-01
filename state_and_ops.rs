@@ -1824,7 +1824,7 @@ macro_rules! obj_get_def{
                             (Some(HeapValue::Object(obj)), Some(HeapValue::String(st))) => {
                                 match obj.get(st){
                                     Some(Value::$type(v)) => {
-                                        s.push(*v);
+                                        s.push(Value::$type(*v));
                                         Ok(RetCode::Normal)
                                     },
                                     Some(v) => {
@@ -1844,7 +1844,7 @@ macro_rules! obj_get_def{
                     },
                     (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
                     (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
-                    _ => Err(should_never_get_here_for_func()),
+                    _ => Err(should_never_get_here_for_func(op_name)),
                 }
             }
         )+
@@ -1879,10 +1879,33 @@ macro_rules! obj_get_def{
                 },
                 (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
                 (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
-                _ => Err(should_never_get_here_for_func()),
+                _ => Err(should_never_get_here_for_func(op_name)),
             }
         }
     }; 
+}
+
+obj_get_def!{
+    obj_get_i8, "i8ObjGet", Int8,
+    obj_get_i16, "i16ObjGet", Int16,
+    obj_get_i32, "i32ObjGet", Int32,
+    obj_get_i64, "i64ObjGet", Int64,
+    obj_get_isize, "isizeObjGet", IntSize,
+    
+    obj_get_u8, "u8ObjGet", UInt8,
+    obj_get_u16, "u16ObjGet", UInt16,
+    obj_get_u32, "u32ObjGet", UInt32,
+    obj_get_u64, "u64ObjGet", UInt64,
+    obj_get_usize, "usizeObjGet", UIntSize,
+
+    obj_get_f32, "f32ObjGet", Float32,
+    obj_get_f64, "f64ObjGet", Float64,
+
+    obj_get_bool, "booleanObjGet", Boolean,
+    obj_get_str, "StringObjGet", StringBox,
+    obj_get_obj, "ObjectObjGet", ObjectBox,
+    obj_get_misc, "MiscBoxObjGet", MiscBox,
+    obj_get_ls, "ListObjGet", ListBox
 }
 
 
