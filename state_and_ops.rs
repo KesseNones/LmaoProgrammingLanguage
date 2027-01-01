@@ -1794,16 +1794,97 @@ pub fn add_field(s: &mut Stack, h: &mut Heap ) -> Result<RetCode, String>{
     }
 }
 
-pub fn invalid_types_for_get_or_rem(op_type: &str, v1: Value, v2: Value) -> String{
+fn invalid_types_for_get_or_rem(op_type: &str, v1: Value, v2: Value) -> String{
     format!("Operator ({}) error! Second to top of stack must \
         be type ObjectBox and top must be type StringBox! \
         Attempted values: {} and {}", op_type, v1, v2)
 }
 
-pub fn field_not_in_obj_err(op_type: &str, field_name: &str, err_box: Value) -> String{
+fn field_not_in_obj_err(op_type: &str, field_name: &str, err_box: Value) -> String{
     format!("Operator ({}) error! Field \"{}\" doesn't exist \
         in {} ! Try adding it!", op_type, field_name, err_box) 
 }
+
+fn obj_get_type_err(op_name: &str, field_name: &str, val: Value) -> String{
+    format!("Operator ({}) error! Value: {} held by field \"{}\" does not match the type requested by {}.", op_name, val, field_name, op_name)
+}
+
+macro_rules! obj_get_def{
+    ($($fn_name:ident, $op_name:literal, $type:ident),+ $(,)?) => {
+        $(
+            //Given an object and string box, conumes the boxes 
+            // and pushes the value at that key if it exists.
+            pub fn $fn_name(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+                let op_name = $op_name;
+                match s.pop2(){
+                    (Some(Value::ObjectBox(a)), Some(Value::StringBox(b))) => {
+                        let bx1 = Value::ObjectBox(a);
+                        let bx2 = Value::StringBox(b);
+                        match (h.get_heap_ref(bx1), h.get_heap_ref(bx2)){
+                            (Some(HeapValue::Object(obj)), Some(HeapValue::String(st))) => {
+                                match obj.get(st){
+                                    Some(Value::$type(v)) => {
+                                        s.push(*v);
+                                        Ok(RetCode::Normal)
+                                    },
+                                    Some(v) => {
+                                        Err(obj_get_type_err(op_name, st, *v))
+                                    }
+                                    None => Err(field_not_in_obj_err(op_name, st, bx1))    
+                                }
+                            },
+                            (Some(_), None) => Err(bad_box_error(op_name, bx2, NULL, false)),
+                            (None, Some(_)) => Err(bad_box_error(op_name, bx1, NULL, false)),
+                            (None, None) => Err(bad_box_error(op_name, bx1, bx2, true)),
+                            (Some(_), Some(_)) => Err(should_never_get_here_for_func(op_name))
+                        }
+                    },
+                    (Some(a), Some(b)) => {
+                        Err(invalid_types_for_get_or_rem(op_name, a, b))
+                    },
+                    (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
+                    (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
+                    _ => Err(should_never_get_here_for_func()),
+                }
+            }
+        )+
+
+        pub fn obj_get_null(s: &mut Stack, h: &mut Heap) -> Result<RetCode, String>{
+            let op_name = "NullBoxIndex"; 
+            match s.pop2(){
+                (Some(Value::ObjectBox(a)), Some(Value::StringBox(b))) => {
+                    let bx1 = Value::ObjectBox(a);
+                    let bx2 = Value::StringBox(b);
+                    match (h.get_heap_ref(bx1), h.get_heap_ref(bx2)){
+                        (Some(HeapValue::Object(obj)), Some(HeapValue::String(st))) => {
+                            match obj.get(st){
+                                Some(Value::NULLBox) => {
+                                    s.push(Value::NULLBox);
+                                    Ok(RetCode::Normal)
+                                },
+                                Some(v) => {
+                                    Err(obj_get_type_err(op_name, st, *v))
+                                }
+                                None => Err(field_not_in_obj_err(op_name, st, bx1))    
+                            }
+                        },
+                        (Some(_), None) => Err(bad_box_error(op_name, bx2, NULL, false)),
+                        (None, Some(_)) => Err(bad_box_error(op_name, bx1, NULL, false)),
+                        (None, None) => Err(bad_box_error(op_name, bx1, bx2, true)),
+                        (Some(_), Some(_)) => Err(should_never_get_here_for_func(op_name))
+                    }
+                },
+                (Some(a), Some(b)) => {
+                    Err(invalid_types_for_get_or_rem(op_name, a, b))
+                },
+                (None, Some(_)) => Err(needs_n_args_only_n_provided(op_name, "Two", "only one")),
+                (None, None) => Err(needs_n_args_only_n_provided(op_name, "Two", "none")),
+                _ => Err(should_never_get_here_for_func()),
+            }
+        }
+    }; 
+}
+
 
 //Given an object and string box, conumes the boxes 
 // and pushes the value at that key if it exists.
