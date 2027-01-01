@@ -2137,6 +2137,44 @@ unary_op_def!{no_heap_op_arg, invalid_heap_op,
     unary_hop_check, HeapOperator
 }
 
+fn invalid_three_for_hop(op: HeapOperator, 
+    a: VirtualStackValue, b: VirtualStackValue, c: VirtualStackValue) 
+-> String
+{
+    format!("Invalid three types provided for operator \"{}\"! \
+        Received {}, {}, and {}", 
+        op.stringify(), c, b, a)
+}
+
+//Performs a binary operator check using the provided closure.
+fn ternary_hop_check(
+op: HeapOperator, st: &mut VirtualStack, 
+pred: impl Fn(VirtualStackValue, VirtualStackValue, VirtualStackValue) -> bool,
+mutator: impl Fn(&mut VirtualStack, VirtualStackValue, VirtualStackValue, VirtualStackValue) -> () 
+) -> Option<String>
+{
+    match (st.pop(), st.pop(), st.pop()){
+        (Some(a), Some(b), Some(c)) => {
+            if pred(a, b, c){
+                mutator(st, a, b, c);
+                None
+            }else{
+                Some(invalid_three_for_hop(op, a, b, c))
+            }
+        },
+        (Some(_), Some(_), None) => {
+            Some(insufficient_heap_op_args(op, 3, 2))
+        },
+        (Some(_), None, None) => {
+            Some(insufficient_heap_op_args(op, 3, 1))
+        },
+        (None, None, None) => {
+            Some(insufficient_heap_op_args(op, 3, 0))
+        },
+        _ => panic!("BAD BAD BAD!")
+    } 
+}
+
 //Goes through and makes sure types 
 //and arg counts are valid for all stack ops.
 pub fn check_stack_op(op: StackOperator, st: &mut VirtualStack) 
