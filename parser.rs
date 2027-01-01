@@ -906,7 +906,17 @@ pub enum HeapOperator{
 
     IsEmpty, Clear, Contains, ChangeItemAt,
     
-    ObjAddField, ObjGetField, ObjMutField, ObjRemField,
+    ObjAddField, 
+
+    ObjGetField, //<- REMOVE LATER!
+    I8ObjGet, I16ObjGet, I32ObjGet, I64ObjGet, ISizeObjGet, 
+    U8ObjGet, U16ObjGet, U32ObjGet, U64ObjGet, USizeObjGet, 
+    F32ObjGet, F64ObjGet, 
+    CharObjGet, BooleanObjGet,
+    StringBoxObjGet, ListBoxObjGet, ObjectBoxObjGet, 
+    MiscBoxObjGet, NullBoxObjGet,
+
+    ObjMutField, ObjRemField,
 
     Cast,
 
@@ -1001,7 +1011,29 @@ macro_rules! match_call{
             ("isEmpty", IsEmpty), ("clear", Clear), 
             ("contains", Contains), ("changeItemAt", ChangeItemAt),
 
-            ("objAddField", ObjAddField), ("objGetField", ObjGetField), 
+            ("objAddField", ObjAddField), 
+
+            ("objGetField", ObjGetField), //<- REMOVE LATER
+            ("i8ObjGet", I8ObjGet),
+            ("i16ObjGet", I16ObjGet),
+            ("i32ObjGet", I32ObjGet),
+            ("i64ObjGet", I64ObjGet),
+            ("iSizeObjGet", ISizeObjGet),
+            ("u8ObjGet", U8ObjGet),
+            ("u16ObjGet", U16ObjGet),
+            ("u32ObjGet", U32ObjGet),
+            ("u64ObjGet", U64ObjGet),
+            ("uSizeObjGet", USizeObjGet),
+            ("f32ObjGet", F32ObjGet),
+            ("f64ObjGet", F64ObjGet),
+            ("charObjGet", CharObjGet),
+            ("booleanObjGet", BooleanObjGet),
+            ("StringObjGet", StringBoxObjGet),
+            ("ListObjGet", ListBoxObjGet),
+            ("ObjectObjGet", ObjectBoxObjGet),
+            ("MiscBoxObjGet", MiscBoxObjGet),
+            ("NullBoxObjGet", NullBoxObjGet),
+           
             ("objMutField", ObjMutField), ("objRemField", ObjRemField),
 
             ("cast", Cast),

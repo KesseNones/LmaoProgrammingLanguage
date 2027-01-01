@@ -192,7 +192,29 @@ Result<RetCode, String>
         (IsEmpty, is_empty), (Clear, list_clear), 
         (Contains, list_contains), (ChangeItemAt, change_item_at),
 
-        (ObjAddField, add_field), (ObjGetField, get_field), 
+        (ObjAddField, add_field), 
+
+        (ObjGetField, get_field), //<- REMOVE LATER!
+        (I8ObjGet, get_field),
+        (I16ObjGet, get_field),
+        (I32ObjGet, get_field),
+        (I64ObjGet, get_field),
+        (ISizeObjGet, get_field),
+        (U8ObjGet, get_field),
+        (U16ObjGet, get_field),
+        (U32ObjGet, get_field),
+        (U64ObjGet, get_field),
+        (USizeObjGet, get_field),
+        (F32ObjGet, get_field),
+        (F64ObjGet, get_field),
+        (CharObjGet, get_field),
+        (BooleanObjGet, get_field),
+        (StringBoxObjGet, get_field),
+        (ListBoxObjGet, get_field),
+        (ObjectBoxObjGet, get_field),
+        (MiscBoxObjGet, get_field),
+        (NullBoxObjGet, get_field),
+        
         (ObjMutField, mut_field), (ObjRemField, remove_field),
 
         (PrintLine, print_line), (ReadLine, read_line_from_in), 
